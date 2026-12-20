@@ -1,21 +1,15 @@
+/**
+ * Worker-local migrate is a footgun: apps/worker/drizzle is a stale Phase-1 snapshot.
+ * Canonical migrations live in packages/db. Use `pnpm db:migrate`.
+ */
+import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
-import { loadConfig } from "../config.js";
 
-async function main(): Promise<void> {
-  const cfg = loadConfig();
-  const client = postgres(cfg.databaseUrl, { max: 1 });
-  const db = drizzle(client);
-  const migrationsFolder = resolve(fileURLToPath(new URL("../..", import.meta.url)), "drizzle");
-  await migrate(db, { migrationsFolder });
-  await client.end();
-  console.log(JSON.stringify({ ok: true, migrationsFolder }));
-}
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
+const root = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
+const result = spawnSync("pnpm", ["--filter", "@waapi/db", "db:migrate"], {
+  cwd: root,
+  stdio: "inherit",
+  shell: process.platform === "win32",
 });
+process.exit(result.status ?? 1);

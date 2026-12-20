@@ -157,6 +157,7 @@ Sequential under `packages/db/drizzle/`:
 | 0009 | Billing |
 | 0010 | Terms acceptance |
 | 0011 | Manual review, disconnect alerts, send counters |
+| 0012 | Access-token version (`users.token_version`) so logout-all / password change revoke JWTs |
 
 Never rewrite applied SQL; only add new numbers.
 

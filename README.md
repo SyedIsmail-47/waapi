@@ -29,7 +29,7 @@ pnpm dev:worker
 pnpm dev:dashboard     # http://127.0.0.1:5173
 ```
 
-Production-shaped compose: `pnpm docker:up:prod` → http://127.0.0.1:8080
+Production compose (`pnpm docker:up:prod`) requires a production-grade `.env`. For a local smoke stack use `docker compose -f docker-compose.yml -f docker-compose.smoke.yml --profile prod up -d --build` → http://127.0.0.1:8080
 
 ## Documentation
 

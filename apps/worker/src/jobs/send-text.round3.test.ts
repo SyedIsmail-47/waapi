@@ -26,6 +26,13 @@ describe("send-text round 3", () => {
         store.set(k, v);
         return "OK";
       }),
+      eval: vi.fn(async (_lua: string, _n: number, key: string, now: string, minInterval: string) => {
+        const last = Number(store.get(key) ?? "0");
+        const wait = last + Number(minInterval) - Number(now);
+        if (wait > 0) return wait;
+        store.set(key, now);
+        return 0;
+      }),
     };
     const first = await sessionThrottleDelay(redis as never, "s1", 800);
     expect(first).toBe(0);

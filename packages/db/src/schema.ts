@@ -23,7 +23,7 @@ export const accounts = pgTable("accounts", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   maxSessions: integer("max_sessions").notNull().default(1),
-  planCode: text("plan_code").notNull().default("dev"),
+  planCode: text("plan_code").notNull().default("trial"),
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   /** Set on refund/chargeback — admin CLI lists for manual review (no auto-suspend). */
   manualReviewAt: timestamp("manual_review_at", { withTimezone: true }),
@@ -45,6 +45,8 @@ export const users = pgTable(
     role: text("role", { enum: MEMBER_ROLES }).notNull().default("owner"),
     isAdmin: boolean("is_admin").notNull().default(false),
     disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    /** Incremented on logout-all / password change so outstanding access JWTs die immediately. */
+    tokenVersion: integer("token_version").notNull().default(0),
     /** Legal terms version accepted at signup (e.g. "2026-10-22"). */
     termsVersion: text("terms_version"),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),

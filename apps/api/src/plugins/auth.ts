@@ -126,6 +126,7 @@ export default fp(async (app) => {
         accountId: row!.account_id,
         role: row!.role as Identity["role"],
         isAdmin: row!.is_admin,
+        tokenVersion: 0,
         authType: "pat",
         tokenHash: hash,
         scopes: row!.scopes ?? ["account"],
@@ -178,6 +179,7 @@ export default fp(async (app) => {
         accountId: row!.account_id,
         role: "member",
         isAdmin: false,
+        tokenVersion: 0,
         authType: "session_key",
         sessionId: row!.session_id,
         tokenHash: hash,
@@ -198,11 +200,12 @@ export default fp(async (app) => {
       accountId: string;
       role: Identity["role"];
       isAdmin: boolean;
+      tokenVersion?: number;
     };
     const rows = await app.database.db.execute(sql`
       select
         u.id as user_id, u.account_id, u.role, u.is_admin, u.disabled_at,
-        a.suspended_at
+        u.token_version, a.suspended_at
       from users u
       join accounts a on a.id = u.account_id
       where u.id = ${payload.userId}::uuid
@@ -215,17 +218,23 @@ export default fp(async (app) => {
           role: Identity["role"];
           is_admin: boolean;
           disabled_at: Date | null;
+          token_version: number;
           suspended_at: Date | null;
         }
       | undefined;
     if (!row || row.disabled_at || row.suspended_at) {
       await fail(httpError("Forbidden", 403, "FORBIDDEN"));
     }
+    const presentedVersion = payload.tokenVersion ?? 0;
+    if (presentedVersion !== Number(row!.token_version ?? 0)) {
+      await fail(httpError("Access token revoked", 401, "TOKEN_REVOKED"));
+    }
     request.identity = {
       userId: row!.user_id,
       accountId: row!.account_id,
       role: row!.role,
       isAdmin: row!.is_admin,
+      tokenVersion: Number(row!.token_version ?? 0),
       authType: "jwt",
       tokenHash: sha256(token),
     };

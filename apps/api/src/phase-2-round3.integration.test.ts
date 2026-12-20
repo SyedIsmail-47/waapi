@@ -499,6 +499,21 @@ describe("Phase 2 round 3", () => {
           ? expected.includes(res.statusCode)
           : res.statusCode === expected;
         expect(ok, `${route.method} ${route.url} mode=${mode} got ${res.statusCode}`).toBe(true);
+
+        // logout-all / password change now revoke the access JWT; mint a fresh one for later routes.
+        if (
+          mode === "jwt" &&
+          res.statusCode < 300 &&
+          (url.includes("/logout-all") || url.includes("/change-password"))
+        ) {
+          const relogin = await app.inject({
+            method: "POST",
+            url: "/api/v1/auth/login",
+            payload: { email: auth.email, password: auth.password },
+          });
+          expect(relogin.statusCode).toBe(200);
+          auth.accessToken = relogin.json<{ accessToken: string }>().accessToken;
+        }
       }
     }
   }, 120_000);

@@ -346,7 +346,6 @@ export function SessionDetailPage() {
               id="webhook-url"
               type="url"
               required
-              defaultValue={wh?.url}
               value={webhookUrl || wh?.url || ""}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://example.com/hooks/waapi"

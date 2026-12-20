@@ -7,6 +7,22 @@ import { defaultJobOptions, sendTextQueue } from "./queues.js";
 type SendInput = { sessionId: string; to: string; text: string };
 type SendResponse = { id: string; status: "queued" | "failed" | "in_progress" };
 
+function throwFailedIdempotentReplay(status: number, errorCode?: string): never {
+  const code = errorCode || "CONFLICT";
+  const message =
+    code === "NOT_FOUND"
+      ? "Session not found"
+      : code === "SESSION_NOT_CONNECTED"
+        ? "Session is not connected"
+        : code === "SESSION_SEND_LIMIT"
+          ? "Session send limit reached"
+          : "Previous send with this Idempotency-Key failed";
+  throw Object.assign(new Error(message), {
+    statusCode: status >= 400 ? status : 409,
+    code,
+  });
+}
+
 const POLL_MS = 25;
 const POLL_MAX_MS = 5_000;
 
@@ -35,9 +51,13 @@ async function waitForIdempotencyResponse(
         code: "IDEMPOTENCY_CONFLICT",
       });
     }
-    const body = row.responseBody as { id?: string | null; status?: string };
-    if (body.status === "failed") {
-      return { id: body.id ?? "", status: "failed" };
+    const body = row.responseBody as {
+      id?: string | null;
+      status?: string;
+      error?: string;
+    };
+    if (body.status === "failed" || row.responseStatus >= 400) {
+      throwFailedIdempotentReplay(row.responseStatus, body.error);
     }
     if (body.id) {
       return { id: body.id, status: (body.status as "queued") ?? "queued" };
@@ -187,6 +207,8 @@ export async function sendText(
     // Drop claim + outbound so the same key can retry cleanly.
     await database.db.delete(outboundMessages).where(eq(outboundMessages.id, messageId));
     await database.db.delete(idempotencyKeys).where(eq(idempotencyKeys.id, claimId));
+    const { decrementSendLimit } = await import("./send-limits.js");
+    await decrementSendLimit(database, input.sessionId).catch(() => undefined);
     throw Object.assign(err instanceof Error ? err : new Error(String(err)), {
       statusCode: 503,
       code: "INTERNAL_ERROR",
@@ -194,6 +216,25 @@ export async function sendText(
   }
 
   return response;
+}
+
+/**
+ * Crash after claim leaves rows in `sending`. Mark them failed/delivery_unknown
+ * instead of auto-resending (WhatsApp may already have accepted the message).
+ */
+export async function sweepStaleSending(database: Db): Promise<number> {
+  const stale = await database.db.execute(sql`
+    update outbound_messages
+    set status = 'failed',
+        error = 'delivery_unknown',
+        body_text = null,
+        updated_at = now()
+    where status = 'sending'
+      and provider_message_id is null
+      and updated_at < now() - interval '2 minutes'
+    returning id
+  `);
+  return Array.isArray(stale) ? stale.length : 0;
 }
 
 /** Re-enqueue outbound rows stuck in queued for > 60s (missed jobs). */

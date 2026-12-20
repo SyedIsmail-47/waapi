@@ -128,6 +128,17 @@ export async function assertAndIncrementSendLimit(
   return caps;
 }
 
+/** Best-effort undo of a successful increment when the send never reached the queue. */
+export async function decrementSendLimit(database: Db, sessionId: string): Promise<void> {
+  await database.db.execute(sql`
+    update session_send_counters
+    set minute_count = greatest(minute_count - 1, 0),
+        day_count = greatest(day_count - 1, 0),
+        updated_at = now()
+    where session_id = ${sessionId}::uuid
+  `);
+}
+
 export async function getSendUsage(database: Db, accountId: string, sessionId: string) {
   const [session] = await database.db
     .select()

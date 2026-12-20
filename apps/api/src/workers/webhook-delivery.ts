@@ -126,6 +126,7 @@ export function startWebhookDeliveryWorker(database: Db): Worker {
           },
           body,
           dispatcher: agent,
+          maxRedirections: 0,
           headersTimeout: 10_000,
           bodyTimeout: 10_000,
         } as Parameters<typeof request>[1]);

@@ -25,7 +25,7 @@ import { closeQueues } from "./services/queues.js";
 import { purgeAuthArtifacts } from "./services/auth.js";
 import { purgeRetentionTables } from "./services/retention.js";
 import { finalizeDeletedSessions } from "./services/sessions.js";
-import { sweepStaleOutbound } from "./services/send.js";
+import { sweepStaleOutbound, sweepStaleSending } from "./services/send.js";
 import "./types.js";
 
 export type BuiltApp = FastifyInstance & {
@@ -129,6 +129,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<BuiltApp> {
     void purgeRetentionTables(database).catch(() => undefined);
     void finalizeDeletedSessions(database).catch(() => undefined);
     void sweepStaleOutbound(database).catch(() => undefined);
+    void sweepStaleSending(database).catch(() => undefined);
     void import("./services/billing/index.js").then(({ sweepBillingExpirations }) =>
       sweepBillingExpirations(database),
     ).catch(() => undefined);
@@ -138,6 +139,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<BuiltApp> {
   // Faster sweep for stuck outbound / soft-deleted sessions in process.
   const sweepTimer = setInterval(() => {
     void sweepStaleOutbound(database).catch(() => undefined);
+    void sweepStaleSending(database).catch(() => undefined);
     void finalizeDeletedSessions(database).catch(() => undefined);
   }, 30_000);
   sweepTimer.unref?.();

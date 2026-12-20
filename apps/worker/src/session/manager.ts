@@ -43,6 +43,8 @@ export class SessionManager {
   private readonly immediateReconnectAt = new Map<string, number[]>();
   private readonly leases: SessionLeaseManager;
   private shuttingDown = false;
+  /** Serialize open/create so concurrent commands cannot overshoot MAX_SESSIONS_PER_NODE. */
+  private openChain: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly db: Db["db"],
@@ -68,18 +70,39 @@ export class SessionManager {
     return this.clients.get(sessionId);
   }
 
-  async createSession(accountId: string, name: string) {
-    const row = await createSessionTransactional(this.db, {
-      accountId,
-      name,
-      maxSessionsPerNode: this.cfg.maxSessionsPerNode,
-      currentNodeSessionCount: this.clients.size,
+  private async withOpenLock<T>(fn: () => Promise<T>): Promise<T> {
+    let release!: () => void;
+    const next = new Promise<void>((resolve) => {
+      release = resolve;
     });
-    await this.openSession(row.accountId, row.id);
-    return row;
+    const previous = this.openChain;
+    this.openChain = previous.then(() => next);
+    await previous;
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  }
+
+  async createSession(accountId: string, name: string) {
+    return this.withOpenLock(async () => {
+      const row = await createSessionTransactional(this.db, {
+        accountId,
+        name,
+        maxSessionsPerNode: this.cfg.maxSessionsPerNode,
+        currentNodeSessionCount: this.clients.size,
+      });
+      await this.openSessionLocked(row.accountId, row.id);
+      return row;
+    });
   }
 
   async openSession(accountId: string, sessionId: string): Promise<void> {
+    return this.withOpenLock(() => this.openSessionLocked(accountId, sessionId));
+  }
+
+  private async openSessionLocked(accountId: string, sessionId: string): Promise<void> {
     if (this.shuttingDown) throw new Error("SHUTTING_DOWN");
     if (this.loggedOutSessions.has(sessionId)) throw new Error("SESSION_LOGGED_OUT");
     if (this.clients.has(sessionId)) return;

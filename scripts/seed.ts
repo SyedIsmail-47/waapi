@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   if (!databaseUrl) throw new Error("DATABASE_URL is required");
   const accountId = process.env.SEED_ACCOUNT_ID ?? DEFAULT_SEED_ACCOUNT_ID;
 
-  const { accounts } = await import("../apps/worker/src/db/schema.js");
+  const { accounts } = await import("@waapi/db");
   const client = postgres(databaseUrl, { max: 1 });
   const db = drizzle(client);
 

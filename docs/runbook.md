@@ -173,7 +173,18 @@ Metrics: `http://localhost:9091/metrics`
 
 ### Windows note
 
-Docker Desktop must be installed and `docker` available on PATH. If `pnpm docker:up` fails, start Docker Desktop first, then retry.
+Preferred path: Docker Desktop on PATH, then `pnpm docker:up`.
+
+If Docker is unavailable, run Postgres 16+ and Redis 7 locally and point `.env` at them:
+
+```
+DATABASE_URL=postgresql://waapi:PASSWORD@127.0.0.1:5432/waapi
+REDIS_URL=redis://127.0.0.1:6379
+```
+
+Then `pnpm db:migrate`, `pnpm seed`, and `pnpm test`. Do not reuse an unrelated local Postgres database.
+
+`pnpm docker:up:prod` boots the **production** compose profile (`NODE_ENV=production`). It will refuse placeholder secrets, console email, and disabled Turnstile. For a local closed-beta stack use the smoke overlay in this runbook, not `docker:up:prod`.
 
 ## CLI
 
@@ -221,7 +232,7 @@ PASSWORD='correct-horse-battery-staple'
 
 REGISTER_A=$(curl -sS -X POST "$BASE/auth/register" \
   -H 'content-type: application/json' \
-  -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASSWORD\",\"name\":\"Account A\"}")
+  -d "{\"email\":\"$EMAIL_A\",\"password\":\"$PASSWORD\",\"name\":\"Account A\",\"acceptTerms\":true}")
 VERIFY_A=$(printf '%s' "$REGISTER_A" | jq -r .verificationToken)
 curl -i -X POST "$BASE/auth/verify-email" \
   -H 'content-type: application/json' \
@@ -255,7 +266,7 @@ curl -sS -X POST "$BASE/sessions/$SESSION_ID/webhook/test" \
 
 REGISTER_B=$(curl -sS -X POST "$BASE/auth/register" \
   -H 'content-type: application/json' \
-  -d "{\"email\":\"$EMAIL_B\",\"password\":\"$PASSWORD\",\"name\":\"Account B\"}")
+  -d "{\"email\":\"$EMAIL_B\",\"password\":\"$PASSWORD\",\"name\":\"Account B\",\"acceptTerms\":true}")
 VERIFY_B=$(printf '%s' "$REGISTER_B" | jq -r .verificationToken)
 curl -sS -X POST "$BASE/auth/verify-email" \
   -H 'content-type: application/json' \

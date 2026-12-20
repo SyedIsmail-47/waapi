@@ -180,6 +180,7 @@ services:
       args:
         VITE_BRAND_NAME: ${BRAND_NAME:-waapi}
         VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-}
+        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-}
     restart: unless-stopped
     mem_limit: 128m
     ports:

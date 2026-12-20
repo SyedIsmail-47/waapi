@@ -13,6 +13,7 @@
     {"idx":8,"version":"7","when":1792800000000,"tag":"0008_invite_codes","breakpoints":true},
     {"idx":9,"version":"7","when":1792900000000,"tag":"0009_billing","breakpoints":true},
     {"idx":10,"version":"7","when":1793000000000,"tag":"0010_terms_accepted","breakpoints":true},
-    {"idx":11,"version":"7","when":1793100000000,"tag":"0011_wp_n","breakpoints":true}
+    {"idx":11,"version":"7","when":1793100000000,"tag":"0011_wp_n","breakpoints":true},
+    {"idx":12,"version":"7","when":1793200000000,"tag":"0012_token_version","breakpoints":true}
   ]
 }

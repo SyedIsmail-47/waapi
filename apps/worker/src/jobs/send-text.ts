@@ -56,6 +56,18 @@ async function markRedacted(
  * Redis token-bucket + moveToDelayed (no sleep in the processor).
  * Returns delayMs > 0 if the job should be deferred.
  */
+const THROTTLE_LUA = `
+local last = tonumber(redis.call("GET", KEYS[1]) or "0")
+local now = tonumber(ARGV[1])
+local minInterval = tonumber(ARGV[2])
+local ttl = tonumber(ARGV[3])
+if last + minInterval > now then
+  return last + minInterval - now
+end
+redis.call("SET", KEYS[1], ARGV[1], "PX", ttl)
+return 0
+`;
+
 export async function sessionThrottleDelay(
   redis: Redis,
   sessionId: string,
@@ -63,10 +75,10 @@ export async function sessionThrottleDelay(
 ): Promise<number> {
   const key = `waapi:send:throttle:${sessionId}`;
   const now = Date.now();
-  const last = Number((await redis.get(key)) ?? "0");
-  const wait = last + minIntervalMs - now;
+  const wait = Number(
+    await redis.eval(THROTTLE_LUA, 1, key, String(now), String(minIntervalMs), String(minIntervalMs * 4)),
+  );
   if (wait > 0) return wait + Math.floor(Math.random() * 200);
-  await redis.set(key, String(now), "PX", minIntervalMs * 4);
   return 0;
 }
 

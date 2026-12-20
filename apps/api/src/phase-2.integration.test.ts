@@ -226,6 +226,14 @@ describe("Phase 2 API integration", () => {
       payload: { refreshToken: next },
     });
     expect(rejected.statusCode).toBe(401);
+    const staleAccess = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/me",
+      headers: {
+        authorization: `Bearer ${r1.json<{ accessToken: string }>().accessToken}`,
+      },
+    });
+    expect(staleAccess.statusCode).toBe(401);
   });
 
   it("concurrent refresh of the same token converges via grace (no family kill)", async () => {

@@ -37,7 +37,7 @@ const sessionStatus = sessionStatusResponseSchema as unknown as z.ZodTypeAny;
 const sendMessageResponse = sendMessageResponseSchema as unknown as z.ZodTypeAny;
 
 export const routeResponseSchemas: RouteResponseSchema[] = [
-  { method: "GET", url: "/health", status: 200, schema: z.object({ ok: z.boolean() }).passthrough() },
+  { method: "GET", url: "/health", status: 200, schema: z.object({ status: z.literal("ok") }).passthrough() },
   { method: "POST", url: "/api/v1/auth/register", status: 201, schema: z.object({ userId: z.string().uuid(), accountId: z.string().uuid() }).passthrough() },
   { method: "POST", url: "/api/v1/auth/login", status: 200, schema: tokens },
   { method: "POST", url: "/api/v1/auth/refresh", status: 200, schema: tokens },

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { SessionStatus } from "@waapi/shared";
 import type { Db } from "./client.js";
 import { accounts, sessions, waAuthCreds, waAuthKeys } from "./schema.js";
@@ -31,7 +31,13 @@ export async function countAccountSessions(db: Db["db"], accountId: string): Pro
   const rows = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(sessions)
-    .where(and(eq(sessions.accountId, accountId), ne(sessions.status, "logged_out")));
+    .where(
+      and(
+        eq(sessions.accountId, accountId),
+        ne(sessions.status, "logged_out"),
+        isNull(sessions.deletedAt),
+      ),
+    );
   return rows[0]?.count ?? 0;
 }
 
@@ -67,7 +73,13 @@ export async function createSessionTransactional(
     const countRows = await tx
       .select({ count: sql<number>`count(*)::int` })
       .from(sessions)
-      .where(and(eq(sessions.accountId, input.accountId), ne(sessions.status, "logged_out")));
+      .where(
+        and(
+          eq(sessions.accountId, input.accountId),
+          ne(sessions.status, "logged_out"),
+          isNull(sessions.deletedAt),
+        ),
+      );
     const count = countRows[0]?.count ?? 0;
     if (count >= account.maxSessions) {
       throw new Error("ACCOUNT_SESSION_CAP");
@@ -155,7 +167,7 @@ export async function listSessionsToLoad(db: Db["db"], limit: number) {
   return db
     .select()
     .from(sessions)
-    .where(inArray(sessions.status, BOOT_LOAD_STATUSES))
+    .where(and(inArray(sessions.status, BOOT_LOAD_STATUSES), isNull(sessions.deletedAt)))
     .orderBy(
       sql`case when ${sessions.status} in ('connecting','connected') then 0 else 1 end`,
       asc(sessions.updatedAt),

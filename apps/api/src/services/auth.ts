@@ -50,7 +50,31 @@ export type Identity = {
   accountId: string;
   role: string;
   isAdmin: boolean;
+  tokenVersion: number;
 };
+
+function identityFromUser(user: {
+  id: string;
+  accountId: string;
+  role: string;
+  isAdmin: boolean;
+  tokenVersion: number;
+}): Identity {
+  return {
+    userId: user.id,
+    accountId: user.accountId,
+    role: user.role,
+    isAdmin: user.isAdmin,
+    tokenVersion: user.tokenVersion,
+  };
+}
+
+async function bumpTokenVersion(database: Db, userId: string): Promise<void> {
+  await db(database)
+    .update(users)
+    .set({ tokenVersion: sql`${users.tokenVersion} + 1`, updatedAt: new Date() })
+    .where(eq(users.id, userId));
+}
 
 async function audit(
   database: Db,
@@ -244,12 +268,7 @@ export async function login(database: Db, emailInput: string, password: string, 
   const refresh = await issueRefresh(database, user!.id);
   await audit(database, { accountId: user!.accountId, userId: user!.id }, "auth.login", ip);
   return {
-    identity: {
-      userId: user!.id,
-      accountId: user!.accountId,
-      role: user!.role,
-      isAdmin: user!.isAdmin,
-    },
+    identity: identityFromUser(user!),
     refreshToken: refresh.token,
   };
 }
@@ -331,12 +350,7 @@ export async function rotateRefresh(database: Db, token: string, ip?: string) {
           .where(eq(refreshTokens.id, current.id));
         return {
           kind: "ok" as const,
-          identity: {
-            userId: user.id,
-            accountId: user.accountId,
-            role: user.role,
-            isAdmin: user.isAdmin,
-          },
+          identity: identityFromUser(user),
           refreshToken: nextToken,
           oldHash: hash,
         };
@@ -352,12 +366,7 @@ export async function rotateRefresh(database: Db, token: string, ip?: string) {
             .limit(1);
           if (!user || user.disabledAt) throw revokedError();
           return {
-            identity: {
-              userId: user.id,
-              accountId: user.accountId,
-              role: user.role,
-              isAdmin: user.isAdmin,
-            },
+            identity: identityFromUser(user),
             refreshToken: successor,
             fromGrace: true as const,
           };
@@ -435,6 +444,7 @@ export async function logoutAll(database: Db, userId: string) {
     .update(refreshTokens)
     .set({ revokedAt: new Date() })
     .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)));
+  await bumpTokenVersion(database, userId);
 }
 
 export async function changePassword(
@@ -459,7 +469,11 @@ export async function changePassword(
   await db(database).transaction(async (tx) => {
     await tx
       .update(users)
-      .set({ passwordHash, updatedAt: new Date() })
+      .set({
+        passwordHash,
+        tokenVersion: sql`${users.tokenVersion} + 1`,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, userId));
     if (keepRefreshTokenHash) {
       await tx
@@ -676,6 +690,7 @@ export async function resetPassword(database: Db, token: string, password: strin
       .update(users)
       .set({
         passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+        tokenVersion: sql`${users.tokenVersion} + 1`,
         updatedAt: new Date(),
       })
       .where(eq(users.id, row.user_id));

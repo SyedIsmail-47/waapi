@@ -24,3 +24,9 @@ review-pack-2.md
 **/review-pack-*.md
 
 docs/reports/zap-baseline-latest.txt
+
+# Local SQA / Windows test services (never commit)
+.sqa-pgdata
+.sqa-redis
+.sqa-pg.log
+.sqa-repro-idempotency.ts

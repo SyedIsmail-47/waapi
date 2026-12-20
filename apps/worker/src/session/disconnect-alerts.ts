@@ -55,20 +55,6 @@ export async function maybeEnqueueDisconnectAlert(
     .limit(1);
   if (!acct || acct.optOut) return false;
 
-  const claimed = await db.execute(sql`
-    update sessions
-    set last_disconnect_alert_at = now(), updated_at = now()
-    where id = ${sessionId}::uuid
-      and account_id = ${accountId}::uuid
-      and (
-        last_disconnect_alert_at is null
-        or last_disconnect_alert_at < now() - (${DEDUPE_HOURS}::text || ' hours')::interval
-      )
-    returning id, name
-  `);
-  const row = claimed[0] as { id: string; name: string } | undefined;
-  if (!row) return false;
-
   const [owner] = await db
     .select({ email: users.email })
     .from(users)
@@ -85,16 +71,39 @@ export async function maybeEnqueueDisconnectAlert(
     )[0]?.email;
   if (!to) return false;
 
-  await getEmailQueue(redis).add(
-    "session-disconnect",
-    {
-      to,
-      kind: "session_disconnect",
-      sessionName: row.name,
-      reason,
-      subject: `${brandName}: session ${reason.replace(/_/g, " ")}`,
-    },
-    { jobId: `disc-${sessionId}-${Date.now()}` },
-  );
+  const claimed = await db.execute(sql`
+    update sessions
+    set last_disconnect_alert_at = now(), updated_at = now()
+    where id = ${sessionId}::uuid
+      and account_id = ${accountId}::uuid
+      and (
+        last_disconnect_alert_at is null
+        or last_disconnect_alert_at < now() - (${DEDUPE_HOURS}::text || ' hours')::interval
+      )
+    returning id, name
+  `);
+  const row = claimed[0] as { id: string; name: string } | undefined;
+  if (!row) return false;
+
+  try {
+    await getEmailQueue(redis).add(
+      "session-disconnect",
+      {
+        to,
+        kind: "session_disconnect",
+        sessionName: row.name,
+        reason,
+        subject: `${brandName}: session ${reason.replace(/_/g, " ")}`,
+      },
+      { jobId: `disc-${sessionId}-${Date.now()}` },
+    );
+  } catch (err) {
+    await db.execute(sql`
+      update sessions
+      set last_disconnect_alert_at = null, updated_at = now()
+      where id = ${sessionId}::uuid and account_id = ${accountId}::uuid
+    `);
+    throw err;
+  }
   return true;
 }
