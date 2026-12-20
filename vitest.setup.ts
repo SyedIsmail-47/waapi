@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 loadDotenv({ path: resolve(process.cwd(), ".env"), override: true });
 
 process.env.NODE_ENV ??= "test";
+// Local smoke/e2e may export SMOKE_MODE; unit/integration suites must stay production-strict.
+process.env.SMOKE_MODE = "false";
 process.env.BRAND_NAME ??= "waapi-test";
 process.env.JWT_SECRET ??= "test-jwt-secret-that-is-at-least-32-bytes";
 process.env.ADMIN_API_SECRET ??= "test-admin-api-secret";

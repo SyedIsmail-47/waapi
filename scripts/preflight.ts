@@ -76,6 +76,8 @@ export function runPreflight(env: NodeJS.ProcessEnv = process.env): PreflightRes
     "ADMIN_API_SECRET",
     "PUBLIC_APP_URL",
     "TURNSTILE_SECRET_KEY",
+    "VITE_TURNSTILE_SITE_KEY",
+    "VITE_PUBLIC_SITE_URL",
   ] as const) {
     if (!env[key]?.trim()) errors.push(`${key} is required`);
   }

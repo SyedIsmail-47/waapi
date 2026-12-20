@@ -54,6 +54,7 @@ async function main(): Promise<void> {
       name,
       maxSessionsPerNode: Number(process.env.MAX_SESSIONS_PER_NODE ?? 10),
       currentNodeSessionCount: 0,
+      globalMaxSessions: Number(process.env.GLOBAL_MAX_SESSIONS ?? 100),
     });
     const { publishOpenSession } = await import("../apps/worker/src/redis/commands.js");
     const redis = new Redis(redisUrl);

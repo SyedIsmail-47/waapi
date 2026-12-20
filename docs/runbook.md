@@ -39,6 +39,8 @@ AGE_IDENTITY=<path-to-age-identity> \
   ./scripts/restore-pg.sh --input <dump>.sql.gz.age
 ```
 
+**Local drill (20 Dec 2026):** `pg_dump` of the spare `waapi` database → gzip → age → sha256, then restore into empty `waapi_restore`. Row counts matched (`accounts` 117, `users` 117, `sessions` 65, `outbound_messages` 42). Identity file stayed off the repo and was deleted with the temp workdir. `restore-pg.sh` decrypts to a temp gzip file so Git Bash/Windows does not need `/dev/stdout`.
+
 3. **nginx + Cloudflare Origin CA** — `deploy/nginx.conf` expects Origin CA cert/key paths under your TLS directory (see comments in that file). Firewall 443 to Cloudflare IPs only; set `TRUST_CLOUDFLARE=true` when the proxy is live.
 
 4. **Log rotation** — install `deploy/logrotate.waapi.conf` into the host logrotate conf directory (nginx + app log paths as configured on the host).
@@ -60,7 +62,7 @@ pnpm build:site
 
 - Routes: `/`, `/pricing/`, `/docs/`, `/terms/`, `/privacy/`, `/refund/`, `/aup/`, `/contact/`
 - Pricing caps come from `packages/shared/src/plans.ts` (same as billing design).
-- Legal pages are marked **DRAFT** for lawyer review. Set `MERCHANT_OF_RECORD=true` to include the merchant-of-record clause on Terms.
+- Legal pages are marked **DRAFT** for lawyer review. Production `pnpm build:site` stays blocked until the owner provides legal name, registered address, contact email, and final Terms/Privacy copy. Set `MERCHANT_OF_RECORD=true` to include the merchant-of-record clause on Terms.
 - Cloudflare Pages: project root `apps/site`, build command `pnpm --filter @waapi/site build` (or monorepo install + build), output directory `dist`. No secrets in the static bundle — only public placeholders.
 - Dashboard signup checkbox stores `users.terms_version` + `users.terms_accepted_at` (migration `0010_terms_accepted`). Set `VITE_PUBLIC_SITE_URL` on the dashboard so Terms/Privacy links point at the marketing site.
 
@@ -69,7 +71,7 @@ pnpm build:site
 - Dev: Vite on `http://127.0.0.1:5173` proxies `/api` and `/health` to the API (same-origin paths, CORS stays closed).
 - Prod compose: `dashboard` service on `127.0.0.1:8080` serves the SPA and proxies `/api` → `api:3000`.
 - Auth: access token in memory only; refresh in `HttpOnly; Secure; SameSite=Strict` cookie `Path=/api/v1/auth`; CSRF double-submit cookie + `X-CSRF-Token` on cookie-mode refresh/logout.
-- Turnstile: set `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY`. Tests/smoke use `TURNSTILE_DISABLED=true` (with `SMOKE_MODE=true` only for the smoke overlay).
+- Turnstile: set `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY`. Production dashboard image builds fail if the site key or `VITE_PUBLIC_SITE_URL` is missing. Tests/smoke use `TURNSTILE_DISABLED=true` (with `SMOKE_MODE=true` only for the smoke overlay).
 - Brand: `BRAND_NAME` / `VITE_BRAND_NAME` via `@waapi/shared` + `apps/dashboard/src/brand.ts`.
 - Signups: `SIGNUPS_MODE=open|invite|closed` (default `invite`). Invite mode requires a single-use code at register; dashboard shows the field via `GET /api/v1/auth/signup-config`. Mint codes (plaintext once):
 
@@ -143,6 +145,8 @@ pnpm --filter @waapi/dashboard exec playwright install chromium
 DASHBOARD_BASE_URL=http://127.0.0.1:8080 pnpm --filter @waapi/dashboard test:e2e
 ```
 
+The smoke overlay raises auth rate limits so the expanded Playwright suite can register and log in several accounts from one IP. Production keeps the tighter `.env.example` defaults.
+
 ### Fake WhatsApp driver (Phase 4 WP-A)
 
 Set `WA_DRIVER=fake` on the worker (smoke overlay sets this; production forbids unless `SMOKE_MODE=true`).
@@ -195,6 +199,25 @@ pnpm cli -- status --session <id>
 pnpm cli -- send --session <id> --to 15551234567 --text hello
 pnpm ram-probe
 ```
+
+## Live web-app acceptance (dashboard + phone)
+
+These checks are separate from the earlier core-engine live tests. Run them on the deployed dashboard after local smoke/Playwright is green.
+
+1. Sign up or invite-login on the real dashboard.
+2. Create a session, scan the QR from the phone, confirm status `connected`.
+3. Send text from the dashboard or API and confirm receipt on the recipient phone.
+4. Reply from another phone; confirm a signed webhook delivery.
+5. Restart the worker; session stays `connected` without a new QR scan.
+6. Unlink the device on the phone; dashboard shows logged out.
+7. Billing page shows trial status; expired trial blocks create/send.
+8. Confirm API/worker logs contain no message bodies, tokens, or QR payloads.
+
+Record pass/fail and date here after the operator run. Do not mark this section done until the dashboard path above has been executed.
+
+**Local smoke (fake driver, 20 Dec 2026):** Playwright dashboard suite 5/5 passed against `http://127.0.0.1:5173` (signup UI, verify, login/logout, forgot/reset via Mailpit, session/QR/fake scan, PAT + session key send, webhook test row, billing trial without checkout buttons, password change, tenant isolation, disconnect/logout/delete). API smoke: fake scan stayed `connected`, duplicate `Idempotency-Key` returned the same outbound id and one `sent` row, webhook test created a `session.status` delivery. App logs contained no smoke message body. HMAC + timestamp verification is covered by `apps/api/src/webhook-delivery.e2e.test.ts` and `packages/shared/src/webhook-verify.test.ts`. Fake-driver worker restart reloaded the session as `need_scan` (fake client always emits a new QR); real Baileys reload without rescan remains a deployed-phone check.
+
+**Deployed dashboard + real phone (20 Dec 2026):** **not run / not done.** `https://app.wapidapi.tech/login` did not resolve in the browser (`ERR_NAME_NOT_RESOLVED`); `/health` returned HTTP 500; `https://wapidapi.tech` is a parked Hostinger page. This pass needs a live dashboard, operator login, and a real phone.
 
 ## Manual acceptance checks
 
@@ -250,6 +273,9 @@ SESSION_ID=$(printf '%s' "$SESSION" | jq -r .id)
 
 # Point this at a public catcher (webhook.site, requestbin, etc.). Deliveries are
 # signed with X-Waapi-Signature / X-Waapi-Timestamp / X-Waapi-Delivery-Id.
+# Customers must verify HMAC-SHA256 over `${timestamp}.${rawBody}` and reject
+# timestamps older than WEBHOOK_MAX_SKEW_SECONDS (300). Use
+# `verifyWebhookDelivery` from `@waapi/shared`.
 curl -sS -X PUT "$BASE/sessions/$SESSION_ID/webhook" \
   -H "authorization: Bearer $ACCESS_A" \
   -H 'content-type: application/json' \
@@ -287,7 +313,7 @@ When the WhatsApp client returns an ambiguous send error (timeout / unknown ack)
 the worker marks the outbound row `failed` with `error: "delivery_unknown"` and
 does **not** auto-retry (a retry could double-send).
 
-- **GET `/api/v1/messages`** — items may include `"error": "delivery_unknown"`.
+- **GET `/api/v1/messages`** — items may include `"error": "delivery_unknown"`. The dashboard message log labels this as not auto-resent.
 - **Webhook `message.failed`** — `data.error` is `"delivery_unknown"` (no message body).
 - **Deduping** — treat `(sessionId, outboundId)` or `(sessionId, messageId)` as the
   idempotency key. If you later see a `message.sent` / inbound echo for the same
@@ -300,7 +326,9 @@ does **not** auto-retry (a retry could double-send).
   clients and same-origin reverse proxies, not open browser cross-origin access.
 - When a first-party dashboard needs browser access, set `CORS_ORIGINS` to an explicit
   comma-separated allowlist (e.g. `https://app.example.com`). Do not use `*` in production.
-- Helmet is enabled globally (CSP off so OpenAPI/docs remain usable when enabled).
+- Helmet is enabled globally with a Content-Security-Policy. OpenAPI/docs relax script/style only when `ENABLE_DOCS=true`. Dashboard nginx also sends CSP that allows Turnstile (`challenges.cloudflare.com`).
+- Redis requires `REDIS_PASSWORD`. QR values are AES-GCM encrypted in Redis (`QR_TTL_SECONDS=45`) and are never written to logs. Pub/sub QR events carry expiry metadata only.
+- `TRUST_CLOUDFLARE=true` honors `CF-Connecting-IP` only when the TCP peer is a private/loopback proxy.
 - All source files and HTTP bodies are UTF-8 without BOM.
 
 ## RAM / caps

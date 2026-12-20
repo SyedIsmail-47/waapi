@@ -223,6 +223,14 @@ export async function sendText(
  * instead of auto-resending (WhatsApp may already have accepted the message).
  */
 export async function sweepStaleSending(database: Db): Promise<number> {
+  await database.db.execute(sql`
+    update outbound_messages
+    set status = 'sent',
+        body_text = null,
+        updated_at = now()
+    where status = 'sending'
+      and provider_message_id is not null
+  `);
   const stale = await database.db.execute(sql`
     update outbound_messages
     set status = 'failed',

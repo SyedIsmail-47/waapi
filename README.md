@@ -29,7 +29,7 @@ pnpm dev:worker
 pnpm dev:dashboard     # http://127.0.0.1:5173
 ```
 
-Production compose (`pnpm docker:up:prod`) requires a production-grade `.env`. For a local smoke stack use `docker compose -f docker-compose.yml -f docker-compose.smoke.yml --profile prod up -d --build` → http://127.0.0.1:8080
+Production compose (`pnpm docker:up:prod`) requires a production-grade `.env`, including `VITE_TURNSTILE_SITE_KEY` and `VITE_PUBLIC_SITE_URL` for the dashboard image. For a local smoke stack use `docker compose -f docker-compose.yml -f docker-compose.smoke.yml --profile prod up -d --build` → http://127.0.0.1:8080
 
 ## Documentation
 
@@ -43,7 +43,7 @@ Production compose (`pnpm docker:up:prod`) requires a production-grade `.env`. F
 
 ## CI
 
-GitHub Actions on push/PR: **gitleaks**, **build** (lint/typecheck/test), **e2e (smoke + playwright)**.
+GitHub Actions on push/PR: **gitleaks**, **build** (lint/audit/typecheck/test), **e2e (smoke + playwright)**.
 
 ## Deploy
 

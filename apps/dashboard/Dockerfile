@@ -15,11 +15,17 @@ COPY tsconfig.base.json ./
 ARG VITE_BRAND_NAME=waapi
 ARG VITE_TURNSTILE_SITE_KEY=
 ARG VITE_PUBLIC_SITE_URL=
+ARG DASHBOARD_REQUIRE_PROD_ENV=0
 ENV VITE_BRAND_NAME=$VITE_BRAND_NAME
 ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 ENV VITE_PUBLIC_SITE_URL=$VITE_PUBLIC_SITE_URL
+ENV DASHBOARD_REQUIRE_PROD_ENV=$DASHBOARD_REQUIRE_PROD_ENV
 
-RUN pnpm --filter @waapi/shared build \
+RUN if [ "$DASHBOARD_REQUIRE_PROD_ENV" = "1" ]; then \
+      if [ -z "$VITE_TURNSTILE_SITE_KEY" ]; then echo "VITE_TURNSTILE_SITE_KEY is required for production dashboard builds" >&2; exit 1; fi; \
+      if [ -z "$VITE_PUBLIC_SITE_URL" ]; then echo "VITE_PUBLIC_SITE_URL is required for production dashboard builds" >&2; exit 1; fi; \
+    fi \
+  && pnpm --filter @waapi/shared build \
   && pnpm --filter @waapi/dashboard build
 
 FROM nginx:1.27-alpine

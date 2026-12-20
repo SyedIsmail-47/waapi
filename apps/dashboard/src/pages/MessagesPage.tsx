@@ -113,7 +113,11 @@ export function MessagesPage() {
                   <td className="px-3 py-2 font-mono text-xs">{m.sessionId.slice(0, 8)}…</td>
                   <td className="px-3 py-2">{m.remoteJid ?? "—"}</td>
                   <td className="px-3 py-2">{m.messageType ?? "—"}</td>
-                  <td className="px-3 py-2 text-warn">{m.error ?? ""}</td>
+                  <td className="px-3 py-2 text-warn">
+                    {m.error === "delivery_unknown"
+                      ? "Delivery unknown — not auto-resent"
+                      : (m.error ?? "")}
+                  </td>
                 </tr>
               ))}
             </tbody>

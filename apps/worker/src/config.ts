@@ -55,6 +55,7 @@ const envSchema = z.object({
   PAYLOAD_ENCRYPTION_KEY_VERSION: z.string().default("v1"),
   PAYLOAD_ENCRYPTION_KEY_RING: z.string().optional(),
   MAX_SESSIONS_PER_NODE: z.coerce.number().int().positive().default(DEFAULT_MAX_SESSIONS_PER_NODE),
+  GLOBAL_MAX_SESSIONS: z.coerce.number().int().positive().optional(),
   WORKER_METRICS_PORT: z.coerce.number().int().positive().default(9091),
   SEED_ACCOUNT_ID: z.string().uuid().default(DEFAULT_SEED_ACCOUNT_ID),
   MESSAGE_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
@@ -79,6 +80,7 @@ export type WorkerConfig = {
   payloadEncryptionKeyVersion: string;
   payloadEncryptionKeyRing?: string;
   maxSessionsPerNode: number;
+  globalMaxSessions: number;
   workerMetricsPort: number;
   seedAccountId: string;
   messageLogRetentionDays: number;
@@ -112,6 +114,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     if (parsed.data.WA_DRIVER === "fake") {
       throw new Error("WA_DRIVER=fake is forbidden in production");
     }
+    if (parsed.data.GLOBAL_MAX_SESSIONS == null) {
+      throw new Error("GLOBAL_MAX_SESSIONS is required in production");
+    }
   }
   const keyRing = buildKeyRing({
     currentVersion: parsed.data.AUTH_STATE_KEY_VERSION,
@@ -130,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     payloadEncryptionKeyVersion: parsed.data.PAYLOAD_ENCRYPTION_KEY_VERSION,
     payloadEncryptionKeyRing: parsed.data.PAYLOAD_ENCRYPTION_KEY_RING,
     maxSessionsPerNode: parsed.data.MAX_SESSIONS_PER_NODE,
+    globalMaxSessions: parsed.data.GLOBAL_MAX_SESSIONS ?? 100,
     workerMetricsPort: parsed.data.WORKER_METRICS_PORT,
     seedAccountId: parsed.data.SEED_ACCOUNT_ID,
     messageLogRetentionDays: parsed.data.MESSAGE_LOG_RETENTION_DAYS,

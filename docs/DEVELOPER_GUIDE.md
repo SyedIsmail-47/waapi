@@ -30,7 +30,7 @@ waapi/
 │   ├── dashboard/    # React/Vite SPA (operator UI)
 │   └── site/         # Static marketing + legal (Cloudflare Pages)
 ├── packages/
-│   ├── db/           # Drizzle schema + migrations 0000–0011
+│   ├── db/           # Drizzle schema + migrations 0000–0012
 │   └── shared/       # Zod, plans, errors, brand
 ├── deploy/           # nginx Origin CA edge config
 ├── docs/             # This guide, runbook, reports
@@ -133,7 +133,8 @@ PR #4 (`phase-4` → `main`) is **merged**.
 - Text send + idempotency; plan send limits + warm-up → `429 SESSION_SEND_LIMIT`.
 
 ### Webhooks
-- Customer HTTPS endpoints; SSRF checks; HMAC signatures; encrypted outbox.
+- Customer HTTPS endpoints; SSRF checks; HMAC signatures + 300s timestamp skew; encrypted outbox.
+- OpenAPI: set `ENABLE_DOCS=true` (and `ALLOW_DOCS_IN_PROD=true` in production) for `/docs` and `/openapi.json`, generated from route Zod schemas.
 
 ### Billing
 - Default `BILLING_PROVIDER=manual`, trial days.
@@ -165,9 +166,10 @@ Never rewrite applied SQL; only add new numbers.
 
 ## 8. Testing & CI
 
-- **Vitest:** ~306 passed / 2 skipped (backup age tools optional).
-- **Playwright:** smoke + fake driver job in CI.
-- **Jobs:** `gitleaks`, `build`, `e2e (smoke + playwright)`.
+- **Vitest:** run `pnpm test` (backup restore cases skip without `age`/`gzip` on `PATH`).
+- **Playwright:** smoke, fake driver, and full dashboard product flows in CI (signup UI, sessions, send, webhooks, billing, password, tenant isolation).
+- Smoke stack: `docker compose -f docker-compose.yml -f docker-compose.smoke.yml --profile prod up -d --build` (fake driver, Mailpit, `DEV_RETURN_TOKENS=true`). Production compose is a separate profile and refuses smoke/dev flags.
+- **Jobs:** `gitleaks`, `build` (includes `pnpm audit --prod`), `e2e (smoke + playwright)`.
 - **Required check** on `main`: e2e (when branch protection enforced).
 
 Skipped tests: `scripts/backup-restore.test.ts` needs `age`/`gzip` (and optional live DB).
@@ -205,6 +207,7 @@ Critical production vars (see `.env.example` for full list):
 | Data | `POSTGRES_*`, `REDIS_PASSWORD`, compose URLs |
 | Email | `EMAIL_DRIVER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` |
 | Bot protect | `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` |
+| Dashboard build | `VITE_PUBLIC_SITE_URL` (required in production images) |
 | Edge | `TRUST_CLOUDFLARE=true`, `COOKIE_SECURE=true` |
 | Caps | `GLOBAL_MAX_SESSIONS`, `DEFAULT_ACCOUNT_MAX_SESSIONS` |
 | Billing | `BILLING_PROVIDER`, optional `PADDLE_*` |

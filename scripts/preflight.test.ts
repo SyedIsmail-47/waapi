@@ -19,6 +19,8 @@ const baseProd: NodeJS.ProcessEnv = {
   EMAIL_DRIVER: "resend",
   RESEND_API_KEY: "re_live_not_a_real_key",
   TURNSTILE_SECRET_KEY: "turnstile-live-secret",
+  VITE_TURNSTILE_SITE_KEY: "turnstile-live-site-key",
+  VITE_PUBLIC_SITE_URL: "https://www.example.com",
   PUBLIC_APP_URL: "https://app.example.com",
   EMAIL_FROM: "noreply@example.com",
 };
@@ -59,6 +61,15 @@ describe("WP-L preflight", () => {
     });
     expect(result.ok).toBe(false);
     expect(result.errors.join("\n")).toMatch(/32 bytes|WEBHOOK_SECRET_KEY/i);
+  });
+
+  it("fails when dashboard Turnstile site key or public site URL is missing", () => {
+    const missingKey = runPreflight({ ...baseProd, VITE_TURNSTILE_SITE_KEY: "" });
+    expect(missingKey.ok).toBe(false);
+    expect(missingKey.errors.join("\n")).toMatch(/VITE_TURNSTILE_SITE_KEY/);
+    const missingUrl = runPreflight({ ...baseProd, VITE_PUBLIC_SITE_URL: "" });
+    expect(missingUrl.ok).toBe(false);
+    expect(missingUrl.errors.join("\n")).toMatch(/VITE_PUBLIC_SITE_URL/);
   });
 
   it("fails when AUTH_STATE_ENCRYPTION_KEY missing", () => {

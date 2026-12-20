@@ -46,12 +46,12 @@ export async function listMessages(
 
   // Also surface failed outbound rows that may not have a message_log yet (race),
   // keyed by outbound id when error is delivery_unknown.
-  if (options.sessionId) {
+  {
     const failedConditions = [
       eq(outboundMessages.accountId, accountId),
-      eq(outboundMessages.sessionId, options.sessionId),
       eq(outboundMessages.status, "failed"),
     ];
+    if (options.sessionId) failedConditions.push(eq(outboundMessages.sessionId, options.sessionId));
     if (cursorDate) failedConditions.push(lt(outboundMessages.createdAt, cursorDate));
     const failed = await database.db
       .select({

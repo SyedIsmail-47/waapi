@@ -92,6 +92,7 @@ export class SessionManager {
         name,
         maxSessionsPerNode: this.cfg.maxSessionsPerNode,
         currentNodeSessionCount: this.clients.size,
+        globalMaxSessions: this.cfg.globalMaxSessions,
       });
       await this.openSessionLocked(row.accountId, row.id);
       return row;
@@ -487,6 +488,17 @@ export class SessionManager {
     client.closeAuth();
 
     await markLoggedOutAndWipeAuth(this.db, client.accountId, client.sessionId);
+
+    void maybeEnqueueDisconnectAlert(
+      this.db,
+      this.redis,
+      client.accountId,
+      client.sessionId,
+      "logged_out",
+      this.cfg.brandName,
+    ).catch((err) => {
+      this.log.error({ err, sessionId: client.sessionId }, "disconnect alert failed");
+    });
 
     await publishStatus(this.redis, {
       sessionId: client.sessionId,

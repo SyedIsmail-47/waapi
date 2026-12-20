@@ -31,6 +31,8 @@ const preflightBase: NodeJS.ProcessEnv = {
   SMOKE_MODE: "false",
   DEV_RETURN_TOKENS: "false",
   ALLOW_HTTP_WEBHOOKS: "false",
+  VITE_TURNSTILE_SITE_KEY: "turnstile-live-site-key",
+  VITE_PUBLIC_SITE_URL: "https://www.example.com",
 };
 
 describe("WP-M(d) production guards — app boot", () => {

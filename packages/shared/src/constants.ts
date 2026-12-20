@@ -15,7 +15,7 @@ export type MemberRole = (typeof MEMBER_ROLES)[number];
 export const DEFAULT_MAX_SESSIONS_PER_ACCOUNT = 1;
 export const DEFAULT_MAX_SESSIONS_PER_NODE = 10;
 export const DEFAULT_AUTH_KEY_VERSION = 1;
-export const QR_TTL_SECONDS = 60;
+export const QR_TTL_SECONDS = 45;
 
 export const QUEUE_SEND_TEXT = "send-text";
 export const QUEUE_SESSION_COMMANDS = "session-commands";
