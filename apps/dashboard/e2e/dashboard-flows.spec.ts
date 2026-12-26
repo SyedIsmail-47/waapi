@@ -66,10 +66,16 @@ async function registerVerify(
 
 async function loginUi(page: Page, email: string, pass = password) {
   await page.goto("/login");
+  await expect(page.getByLabel("Email")).toBeVisible({ timeout: 15_000 });
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(pass);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible({ timeout: 30_000 });
+}
+
+async function signOutUi(page: Page) {
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible({ timeout: 15_000 });
 }
 
 async function apiLogin(request: APIRequestContext, email: string, pass = password) {
@@ -96,8 +102,7 @@ test.describe("dashboard product flows", () => {
 
     await loginUi(page, email);
     await page.getByRole("link", { name: "Settings" }).click();
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await signOutUi(page);
 
     await loginUi(page, email);
     await page.getByRole("link", { name: "Settings" }).click();
@@ -236,13 +241,13 @@ test.describe("dashboard product flows", () => {
 
     const otherEmail = `other-${Date.now()}@example.com`;
     await registerVerify(request, otherEmail, "Other");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await signOutUi(page);
     await loginUi(page, otherEmail);
     await page.goto(`/sessions/${session!.id}`);
     await expect(page.getByText("Session not found.")).toBeVisible({ timeout: 15_000 });
 
     await page.goto("/settings");
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await signOutUi(page);
     await loginUi(page, accountEmail, "correct-horse-battery-staple-2");
     await page.goto(`/sessions/${session!.id}`);
     await page.getByRole("button", { name: "Disconnect" }).click();
