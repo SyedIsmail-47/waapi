@@ -1,6 +1,6 @@
-# wapidapi / waapi — Developer Guide
+# Rodexco Connect / waapi — Developer Guide
 
-Complete orientation for engineers (and future AI chats). Brand display name is env-driven (`BRAND_NAME`); product domain for production is **wapidapi.tech**.
+Complete orientation for engineers (and future AI chats). Brand display name is env-driven (`BRAND_NAME`); current display brand is **Rodexco Connect**. Product domain for production is **wapidapi.tech**.
 
 **Repo:** https://github.com/SyedIsmail-47/waapi  
 **Default branch:** `main` (Phase 4 closed-beta complete)  
@@ -170,6 +170,7 @@ Never rewrite applied SQL; only add new numbers.
 - **Playwright:** smoke, fake driver, and full dashboard product flows in CI (signup UI, sessions, send, webhooks, billing, password, tenant isolation).
 - Smoke stack: `docker compose -f docker-compose.yml -f docker-compose.smoke.yml --profile prod up -d --build` (fake driver, Mailpit, `DEV_RETURN_TOKENS=true`). Production compose is a separate profile and refuses smoke/dev flags.
 - **Jobs:** `gitleaks`, `build` (includes `pnpm audit --prod`), `e2e (smoke + playwright)`.
+- **Dependency pins:** Baileys stays on exact `6.7.24`. Production audit fixes use pnpm overrides (`axios` `1.23.0`, `cron-parser` `5.12.0`) and `patches/bullmq@5.58.5.patch` so BullMQ 5 keeps scheduling on the cron-parser 5 API. Docker builds copy `patches/` before `pnpm install`.
 - **Required check** on `main`: e2e (when branch protection enforced).
 
 Skipped tests: `scripts/backup-restore.test.ts` needs `age`/`gzip` (and optional live DB).

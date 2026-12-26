@@ -48,7 +48,12 @@
       "follow-redirects": "1.16.3",
       "semver": "7.8.6",
       "fast-uri@3": "3.1.9",
-      "fast-uri@4": "4.2.4"
+      "fast-uri@4": "4.2.4",
+      "axios": "1.23.0",
+      "cron-parser": "5.12.0"
+    },
+    "patchedDependencies": {
+      "bullmq@5.58.5": "patches/bullmq@5.58.5.patch"
     }
   },
   "devDependencies": {

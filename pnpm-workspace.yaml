@@ -15,3 +15,7 @@ overrides:
   semver: 7.8.6
   "fast-uri@3": 3.1.9
   "fast-uri@4": 4.2.4
+  # Baileys 6.7.24 still resolves axios 1.20.0; keep Baileys pinned.
+  axios: 1.23.0
+  # BullMQ 5 still declares cron-parser 4.x, which has no patched release.
+  cron-parser: 5.12.0
