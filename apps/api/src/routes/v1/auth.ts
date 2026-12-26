@@ -8,6 +8,7 @@ import {
   refreshBodySchema,
   registerBodySchema,
   resetPasswordBodySchema,
+  signupConfigResponseSchema,
   verifyEmailBodySchema,
 } from "@waapi/shared";
 import { z } from "zod";
@@ -44,9 +45,16 @@ const routes: FastifyPluginAsync = async (app) => {
     refreshToken,
   });
 
-  app.get("/signup-config", async () => ({ mode: getSignupsMode() }));
+  app.get(
+    "/signup-config",
+    { schema: { tags: ["auth"], response: { 200: signupConfigResponseSchema } } },
+    async () => ({ mode: getSignupsMode() }),
+  );
 
-  app.post("/register", authRateLimitConfig("register"), async (request, reply) => {
+  app.post(
+    "/register",
+    { ...authRateLimitConfig("register"), schema: { tags: ["auth"], body: registerBodySchema } },
+    async (request, reply) => {
     const input = registerBodySchema.parse(request.body);
     await assertTurnstile(input.turnstileToken, clientIp(request));
     const result = await register(
@@ -72,18 +80,26 @@ const routes: FastifyPluginAsync = async (app) => {
       body.verificationToken = result.verificationToken;
     }
     return reply.code(201).send(body);
-  });
+    },
+  );
 
-  app.post("/login", authRateLimitConfig("login"), async (request, reply) => {
+  app.post(
+    "/login",
+    { ...authRateLimitConfig("login"), schema: { tags: ["auth"], body: loginBodySchema } },
+    async (request, reply) => {
     const input = loginBodySchema.parse(request.body);
     await assertTurnstile(input.turnstileToken, clientIp(request));
     const result = await login(app.database, input.email, input.password, clientIp(request));
     const body = tokens(result.identity, result.refreshToken);
     setAuthCookies(reply, result.refreshToken);
     return body;
-  });
+    },
+  );
 
-  app.post("/refresh", authRateLimitConfig("refresh"), async (request, reply) => {
+  app.post(
+    "/refresh",
+    { ...authRateLimitConfig("refresh"), schema: { tags: ["auth"] } },
+    async (request, reply) => {
     refreshBodySchema.parse(request.body ?? {});
     assertCsrfForCookieMode(request);
     const refreshToken = readRefreshFromRequest(request);
@@ -97,9 +113,10 @@ const routes: FastifyPluginAsync = async (app) => {
     const body = tokens(result.identity, result.refreshToken);
     setAuthCookies(reply, result.refreshToken);
     return body;
-  });
+    },
+  );
 
-  app.post("/logout", authRateLimitConfig("refresh"), async (request, reply) => {
+  app.post("/logout", { ...authRateLimitConfig("refresh"), schema: { tags: ["auth"] } }, async (request, reply) => {
     assertCsrfForCookieMode(request);
     const refreshToken = readRefreshFromRequest(request);
     if (refreshToken) {
@@ -109,18 +126,25 @@ const routes: FastifyPluginAsync = async (app) => {
     return reply.code(204).send();
   });
 
-  app.post("/verify-email", authRateLimitConfig("verify-email"), async (request, reply) => {
-    await verifyEmail(app.database, verifyEmailBodySchema.parse(request.body).token);
-    return reply.code(204).send();
-  });
+  app.post(
+    "/verify-email",
+    { ...authRateLimitConfig("verify-email"), schema: { tags: ["auth"], body: verifyEmailBodySchema } },
+    async (request, reply) => {
+      await verifyEmail(app.database, verifyEmailBodySchema.parse(request.body).token);
+      return reply.code(204).send();
+    },
+  );
+
+  const resendBodySchema = z.object({ email: z.string().email().max(320).optional() });
 
   app.post(
     "/resend-verification",
-    authRateLimitConfig("resend-verification"),
+    {
+      ...authRateLimitConfig("resend-verification"),
+      schema: { tags: ["auth"], body: resendBodySchema },
+    },
     async (request, reply) => {
-      const body = z
-        .object({ email: z.string().email().max(320).optional() })
-        .parse(request.body ?? {});
+      const body = resendBodySchema.parse(request.body ?? {});
       // Dashboard (JWT) may omit email — resend for the authenticated user.
       if (request.headers.authorization?.startsWith("Bearer ") && !body.email) {
         await app.authenticate(request, reply);
@@ -142,7 +166,7 @@ const routes: FastifyPluginAsync = async (app) => {
 
   app.post(
     "/change-password",
-    { preHandler: app.requireAuthType("jwt") },
+    { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"], body: changePasswordBodySchema } },
     async (request, reply) => {
       const input = changePasswordBodySchema.parse(request.body);
       const refresh = readRefreshFromRequest(request);
@@ -159,7 +183,7 @@ const routes: FastifyPluginAsync = async (app) => {
 
   app.post(
     "/delete-account",
-    { preHandler: app.requireAuthType("jwt") },
+    { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"], body: deleteAccountBodySchema } },
     async (request, reply) => {
       const input = deleteAccountBodySchema.parse(request.body);
       await deleteAccount(app.database, request.identity.userId, input.password);
@@ -168,26 +192,34 @@ const routes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.post("/forgot-password", authRateLimitConfig("forgot-password"), async (request, reply) => {
+  app.post(
+    "/forgot-password",
+    { ...authRateLimitConfig("forgot-password"), schema: { tags: ["auth"], body: forgotPasswordBodySchema } },
+    async (request, reply) => {
     const input = forgotPasswordBodySchema.parse(request.body);
     await assertTurnstile(input.turnstileToken, clientIp(request));
     await forgotPassword(app.database, input.email);
     return reply.code(202).send();
-  });
+    },
+  );
 
-  app.post("/reset-password", authRateLimitConfig("reset-password"), async (request, reply) => {
-    const input = resetPasswordBodySchema.parse(request.body);
-    await resetPassword(app.database, input.token, input.password);
-    return reply.code(204).send();
-  });
+  app.post(
+    "/reset-password",
+    { ...authRateLimitConfig("reset-password"), schema: { tags: ["auth"], body: resetPasswordBodySchema } },
+    async (request, reply) => {
+      const input = resetPasswordBodySchema.parse(request.body);
+      await resetPassword(app.database, input.token, input.password);
+      return reply.code(204).send();
+    },
+  );
 
-  app.get("/me", { preHandler: app.requireAuthType("jwt") }, async (request) =>
+  app.get("/me", { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"] } }, async (request) =>
     getMe(app.database, request.identity.userId),
   );
 
   app.post(
     "/logout-all",
-    { preHandler: app.requireAuthType("jwt") },
+    { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"] } },
     async (request, reply) => {
       await logoutAll(app.database, request.identity.userId);
       clearAuthCookies(reply);
@@ -197,7 +229,7 @@ const routes: FastifyPluginAsync = async (app) => {
 
   app.post(
     "/tokens",
-    { preHandler: app.requireAuthType("jwt") },
+    { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"], body: createPatBodySchema } },
     async (request, reply) => {
       const input = createPatBodySchema.parse(request.body);
       return reply
@@ -213,13 +245,13 @@ const routes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.get("/tokens", { preHandler: app.requireAuthType("jwt") }, async (request) =>
+  app.get("/tokens", { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"] } }, async (request) =>
     listPats(app.database, request.identity.accountId),
   );
 
   app.delete<{ Params: { id: string } }>(
     "/tokens/:id",
-    { preHandler: app.requireAuthType("jwt") },
+    { preValidation: app.requireAuthType("jwt"), schema: { tags: ["auth"] } },
     async (request, reply) => {
       await revokePat(app.database, request.identity.accountId, request.params.id);
       return reply.code(204).send();

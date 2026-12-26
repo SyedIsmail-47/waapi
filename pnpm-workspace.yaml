@@ -4,7 +4,18 @@ packages:
 
 overrides:
   uuid: 11.1.1
-  zod: 3.25.76
+  zod: 4.6.7
   "@fastify/static": 10.1.4
   "bullmq>uuid": 11.1.1
   "@fastify/swagger-ui>@fastify/static": 10.1.4
+  # Transitive production audit patches (Windows spawn, HTTP redirects, URI parsing).
+  cross-spawn: 8.0.0
+  ws: 8.23.4
+  follow-redirects: 1.16.3
+  semver: 7.8.6
+  "fast-uri@3": 3.1.9
+  "fast-uri@4": 4.2.4
+  # Baileys 6.7.24 still resolves axios 1.20.0; keep Baileys pinned.
+  axios: 1.23.0
+  # BullMQ 5 still declares cron-parser 4.x, which has no patched release.
+  cron-parser: 5.12.0

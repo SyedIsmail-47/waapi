@@ -9,6 +9,7 @@ WORKDIR /app
 FROM base AS build
 ENV NODE_OPTIONS=--max-old-space-size=4096
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .npmrc ./
+COPY patches patches
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
 COPY packages/db/package.json packages/db/

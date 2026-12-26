@@ -12,13 +12,23 @@ type RawBodyRequest = FastifyRequest & { rawBody?: Buffer };
 const routes: FastifyPluginAsync = async (app) => {
   app.get(
     "/billing",
-    { preHandler: app.requireAuthType("jwt") },
+    { preValidation: app.requireAuthType("jwt"), schema: { tags: ["billing"] } },
     async (request) => getBillingSnapshot(app.database, request.identity.accountId),
   );
 
   app.post(
     "/billing/checkout",
-    { preHandler: app.requireAuthType("jwt") },
+    {
+      preValidation: app.requireAuthType("jwt"),
+      schema: {
+        tags: ["billing"],
+        body: z.object({
+          planCode: z.enum(["starter", "pro", "enterprise"]),
+          successUrl: z.string().url().optional(),
+          cancelUrl: z.string().url().optional(),
+        }),
+      },
+    },
     async (request, reply) => {
       const body = z
         .object({

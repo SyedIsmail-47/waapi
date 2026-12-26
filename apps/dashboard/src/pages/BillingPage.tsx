@@ -79,24 +79,25 @@ export function BillingPage() {
           <p className="text-sm text-muted">
             Contact support to upgrade. Card checkout is not collected in this dashboard.
           </p>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            disabled={checkout.isPending}
-            onClick={() => checkout.mutate("starter")}
-          >
-            Upgrade to Starter
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={checkout.isPending}
-            onClick={() => checkout.mutate("pro")}
-          >
-            Upgrade to Pro
-          </Button>
-        </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={checkout.isPending}
+              onClick={() => checkout.mutate("starter")}
+            >
+              Upgrade to Starter
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={checkout.isPending}
+              onClick={() => checkout.mutate("pro")}
+            >
+              Upgrade to Pro
+            </Button>
+          </div>
+        )}
         {checkout.error ? (
           <p className="text-sm text-warn" role="alert">
             {checkout.error instanceof ApiError ? checkout.error.message : "Checkout failed"}

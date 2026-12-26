@@ -93,6 +93,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm audit --prod
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm --filter @waapi/dashboard test
@@ -177,6 +178,7 @@ jobs:
         env:
           DASHBOARD_BASE_URL: http://127.0.0.1:8080
           INTERNAL_BASE_URL: http://127.0.0.1:3001
+          MAILPIT_URL: http://127.0.0.1:8025
         run: |
           set -euo pipefail
           ADMIN_API_SECRET="$(grep -E '^ADMIN_API_SECRET=' .env | head -1 | cut -d= -f2-)"

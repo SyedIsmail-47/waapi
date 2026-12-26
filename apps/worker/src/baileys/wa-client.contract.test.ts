@@ -41,6 +41,16 @@ describe("WAClient contract (fake driver)", () => {
     expect(client.getStatus()).toBe("connecting");
   });
 
+  it("scan before the delayed QR keeps the session connected", async () => {
+    const client = await createUnderTest({ qrDelayMs: 40 });
+    await client.connect();
+    await FakeControl.scan(client.sessionId);
+    await waitFor(() => client.getStatus() === "connected");
+    await new Promise((r) => setTimeout(r, 80));
+    expect(client.getStatus()).toBe("connected");
+    expect(FakeControl.get(client.sessionId)?.lastQr).toBeNull();
+  });
+
   it("simulateScan transitions to connected with a phone number", async () => {
     const client = await createUnderTest({ qrDelayMs: 5 });
     const statuses: string[] = [];

@@ -11,7 +11,7 @@ const dist = resolve(siteRoot, "dist-test-wpj");
 const PAGES = ["", "pricing", "docs", "terms", "privacy", "refund", "aup", "contact"] as const;
 
 describe("WP-J public site build", () => {
-  it("prerenders static HTML for all marketing routes with DRAFT legal + disclaimer", () => {
+  it("prerenders static HTML for all marketing routes with operator legal copy + disclaimer", () => {
     rmSync(dist, { recursive: true, force: true });
     execFileSync(
       process.platform === "win32" ? "pnpm.cmd" : "pnpm",
@@ -22,12 +22,12 @@ describe("WP-J public site build", () => {
           ...process.env,
           SITE_DIST: "dist-test-wpj",
           NODE_ENV: "development",
-          BRAND_NAME: "waapi",
-          LEGAL_NAME: "LEGAL_NAME",
-          LEGAL_ADDRESS: "[registered address]",
+          BRAND_NAME: "Rodexco Connect",
+          LEGAL_NAME: "Rodexco",
+          LEGAL_ADDRESS: "Georgia, USA",
           MERCHANT_OF_RECORD: "false",
           PUBLIC_APP_URL: "https://app.example.com",
-          CONTACT_EMAIL: "support@example.com",
+          CONTACT_EMAIL: "info@rodexco.com",
           // clear price overrides from other parallel tests
           PLAN_PRICE_STARTER: "",
           PLAN_PRICE_PRO: "",
@@ -42,12 +42,15 @@ describe("WP-J public site build", () => {
       const file = page === "" ? resolve(dist, "index.html") : resolve(dist, page, "index.html");
       expect(existsSync(file), `missing ${file}`).toBe(true);
       const html = readFileSync(file, "utf8");
-      expect(html).toMatch(/waapi/i);
+      expect(html).toMatch(/Rodexco Connect/i);
       expect(html).toMatch(/not affiliated with WhatsApp|Meta/i);
       expect(html).toMatch(/ban risk/i);
       if (["terms", "privacy", "refund", "aup"].includes(page)) {
-        expect(html).toMatch(/DRAFT/i);
-        expect(html).toMatch(/LEGAL_NAME/);
+        expect(html).toMatch(/Rodexco/);
+        expect(html).toMatch(/Georgia, USA/);
+        expect(html).toMatch(/info@rodexco\.com/);
+        expect(html).not.toMatch(/DRAFT/i);
+        expect(html).not.toMatch(/LEGAL_NAME/);
       }
     }
 

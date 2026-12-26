@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BRAND_NAME } from "@/brand";
 import { LoadingState } from "@/components/feedback/states";
@@ -9,6 +9,7 @@ export function VerifyEmailPage() {
   const token = params.get("token") ?? "";
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [message, setMessage] = useState("");
+  const started = useRef(false);
 
   useEffect(() => {
     if (!token) {
@@ -16,6 +17,8 @@ export function VerifyEmailPage() {
       setMessage("Missing verification token.");
       return;
     }
+    if (started.current) return;
+    started.current = true;
     void api("/api/v1/auth/verify-email", {
       method: "POST",
       json: { token },

@@ -32,6 +32,17 @@ services:
       PUBLIC_APP_URL: http://127.0.0.1:8080
       GLOBAL_MAX_SESSIONS: ${GLOBAL_MAX_SESSIONS:-100}
       DEFAULT_ACCOUNT_MAX_SESSIONS: ${DEFAULT_ACCOUNT_MAX_SESSIONS:-1}
+      # Expanded Playwright registers/logs in several accounts from one CI IP.
+      RATE_LIMIT_IP_MAX: "10000"
+      RATE_LIMIT_LOGIN: "10000"
+      RATE_LIMIT_REGISTER: "10000"
+      RATE_LIMIT_REFRESH: "10000"
+      RATE_LIMIT_FORGOT_PASSWORD: "10000"
+      RATE_LIMIT_RESET_PASSWORD: "10000"
+      RATE_LIMIT_VERIFY_EMAIL: "10000"
+      RATE_LIMIT_RESEND_VERIFICATION: "10000"
+      RATE_LIMIT_ACCOUNT_MAX: "10000"
+      RATE_LIMIT_FAILED_AUTH_MAX: "10000"
     ports:
       - "127.0.0.1:3000:3000"
       # Fake-driver e2e hits internal admin (not exposed in production compose).
@@ -56,3 +67,9 @@ services:
       EMAIL_DRIVER: smtp
       SMTP_URL: smtp://mailpit:1025
       EMAIL_FROM: noreply@waapi.smoke.local
+
+  dashboard:
+    build:
+      args:
+        DASHBOARD_REQUIRE_PROD_ENV: "0"
+        VITE_PUBLIC_SITE_URL: ${VITE_PUBLIC_SITE_URL:-http://127.0.0.1:4173}

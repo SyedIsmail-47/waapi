@@ -15,7 +15,7 @@ export type MemberRole = (typeof MEMBER_ROLES)[number];
 export const DEFAULT_MAX_SESSIONS_PER_ACCOUNT = 1;
 export const DEFAULT_MAX_SESSIONS_PER_NODE = 10;
 export const DEFAULT_AUTH_KEY_VERSION = 1;
-export const QR_TTL_SECONDS = 60;
+export const QR_TTL_SECONDS = 45;
 
 export const QUEUE_SEND_TEXT = "send-text";
 export const QUEUE_SESSION_COMMANDS = "session-commands";
@@ -35,7 +35,7 @@ export const REDIS_KEY = {
 export const DEFAULT_SEED_ACCOUNT_ID = "00000000-0000-4000-8000-000000000001";
 
 /** Bump when legal copy on apps/site changes and users must re-accept. */
-export const CURRENT_TERMS_VERSION = "2026-10-22";
+export const CURRENT_TERMS_VERSION = "2026-12-27";
 
 export const WEBHOOK_EVENT_TYPES = [
   "session.status",

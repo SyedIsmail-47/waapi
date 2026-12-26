@@ -51,6 +51,8 @@ export type Identity = {
   role: string;
   isAdmin: boolean;
   tokenVersion: number;
+  /** PAT or session-key row id when the caller is not a browser JWT. */
+  credentialId?: string;
 };
 
 function identityFromUser(user: {
@@ -573,6 +575,19 @@ export async function verifyEmail(database: Db, token: string) {
     `);
     const row = claimed[0] as { id: string; user_id: string } | undefined;
     if (!row) {
+      const reused = await tx.execute(sql`
+        select t.user_id, u.email_verified_at
+        from email_verification_tokens t
+        join users u on u.id = t.user_id
+        where t.token_hash = ${hash}
+        limit 1
+      `);
+      const prior = reused[0] as
+        | { user_id: string; email_verified_at: Date | string | null }
+        | undefined;
+      if (prior?.email_verified_at) {
+        return;
+      }
       throw Object.assign(new Error("Invalid verification token"), {
         statusCode: 400,
         code: "TOKEN_REVOKED",

@@ -109,4 +109,15 @@ describe("SQA regressions", () => {
     expect(health.statusCode).toBe(200);
     expect(health.json()).toEqual({ status: "ok" });
   });
+
+  it("returns the standard error body when /ready is unavailable", async () => {
+    const ready = await app.inject({ method: "GET", url: "/ready" });
+    expect([200, 503]).toContain(ready.statusCode);
+    if (ready.statusCode === 503) {
+      expect(ready.json().error.code).toBe("NOT_READY");
+      expect(ready.json().error.requestId).toBeTruthy();
+    } else {
+      expect(ready.json()).toEqual({ status: "ready" });
+    }
+  });
 });

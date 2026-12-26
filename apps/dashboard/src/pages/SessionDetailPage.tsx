@@ -64,6 +64,7 @@ export function SessionDetailPage() {
     queryKey: ["session", id],
     enabled: Boolean(id),
     queryFn: () => api<Session>(`/api/v1/sessions/${id}`),
+    refetchInterval: 3000,
   });
 
   const keys = useQuery({
@@ -90,6 +91,7 @@ export function SessionDetailPage() {
     enabled: Boolean(id) && Boolean(webhook.data),
     queryFn: () =>
       api<{ items: Delivery[] }>(`/api/v1/sessions/${id}/webhook/deliveries?limit=30`),
+    refetchInterval: 2000,
   });
 
   const createKey = useMutation({
