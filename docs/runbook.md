@@ -62,7 +62,7 @@ pnpm build:site
 
 - Routes: `/`, `/pricing/`, `/docs/`, `/terms/`, `/privacy/`, `/refund/`, `/aup/`, `/contact/`
 - Pricing caps come from `packages/shared/src/plans.ts` (same as billing design).
-- Legal pages are marked **DRAFT** for lawyer review. Production `pnpm build:site` stays blocked until the owner provides legal name, registered address, contact email, and final Terms/Privacy copy. Set `MERCHANT_OF_RECORD=true` to include the merchant-of-record clause on Terms.
+- Legal pages name the operator **Rodexco**, address **Georgia, USA**, and contact **info@rodexco.com**. Production `pnpm build:site` stays blocked while `LEGAL_NAME`, `LEGAL_ADDRESS`, or `CONTACT_EMAIL` are placeholders. Set `MERCHANT_OF_RECORD=true` to include the merchant-of-record clause on Terms. Counsel should still review the pages before a public paid launch.
 - Cloudflare Pages: project root `apps/site`, build command `pnpm --filter @waapi/site build` (or monorepo install + build), output directory `dist`. No secrets in the static bundle — only public placeholders.
 - Dashboard signup checkbox stores `users.terms_version` + `users.terms_accepted_at` (migration `0010_terms_accepted`). Set `VITE_PUBLIC_SITE_URL` on the dashboard so Terms/Privacy links point at the marketing site.
 

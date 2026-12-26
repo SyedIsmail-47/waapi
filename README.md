@@ -1,7 +1,7 @@
-# wapidapi (waapi monorepo)
+# Rodexco Connect (waapi monorepo)
 
 Commercial multi-tenant WhatsApp HTTP API (unofficial, Baileys-based).  
-Display brand is driven by `BRAND_NAME` (production brand: **wapidapi**).
+Display brand is driven by `BRAND_NAME` (current display brand: **Rodexco Connect**). Operator: **Rodexco**.
 
 **Status:** Phases 1–4 Tier-1 complete on [`main`](https://github.com/SyedIsmail-47/waapi).  
 **Start here:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) — full system + process guide.
