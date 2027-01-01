@@ -101,11 +101,11 @@ test.describe("dashboard product flows", () => {
     await expect(page.getByText(/Email verified/i)).toBeVisible();
 
     await loginUi(page, email);
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     await signOutUi(page);
 
     await loginUi(page, email);
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByRole("button", { name: "Sign out all devices" }).click();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
@@ -136,7 +136,7 @@ test.describe("dashboard product flows", () => {
     const accountEmail = `owner-${Date.now()}@example.com`;
     await registerVerify(request, accountEmail, "Owner");
     await loginUi(page, accountEmail);
-    await page.getByRole("link", { name: "Sessions" }).click();
+    await page.getByRole("link", { name: "Sessions", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
 
     await page.getByLabel("New session name").fill("flow-session");
@@ -191,7 +191,7 @@ test.describe("dashboard product flows", () => {
     expect(sessionKey.length).toBeGreaterThan(10);
     await page.getByRole("button", { name: "Done" }).click();
 
-    await page.getByRole("link", { name: "API tokens" }).click();
+    await page.getByRole("link", { name: "API tokens", exact: true }).click();
     await page.getByLabel("Name").fill("flow-pat");
     await page.getByRole("button", { name: "Create token" }).click();
     await expect(page.getByText(/will not be shown again/i)).toBeVisible();

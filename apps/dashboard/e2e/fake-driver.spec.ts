@@ -41,7 +41,7 @@ test.describe("fake driver closed-beta path", () => {
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({
       timeout: 30_000,
     });
-    await page.getByRole("link", { name: "Sessions" }).click();
+    await page.getByRole("link", { name: "Sessions", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
 
     await page.getByLabel("New session name").fill("fake-e2e");
