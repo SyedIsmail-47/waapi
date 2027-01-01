@@ -144,9 +144,11 @@ test.describe("dashboard product flows", () => {
     await expect(page.getByRole("link", { name: "flow-session" })).toBeVisible();
     await page.getByRole("link", { name: "flow-session" }).click();
     await page.getByRole("button", { name: "Connect / show QR" }).click();
-    await expect(page.getByText(/Ban risk/i)).toBeVisible();
+    const qrDialog = page.getByRole("dialog");
+    await expect(qrDialog.getByRole("heading", { name: "Connect WhatsApp" })).toBeVisible();
+    await expect(qrDialog.getByText(/Ban risk/i)).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(qrDialog).toHaveCount(0);
 
     await page.getByLabel("Rename").fill("flow-renamed");
     await page.getByRole("button", { name: "Save name" }).click();

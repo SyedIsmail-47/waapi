@@ -51,7 +51,9 @@ test.describe("fake driver closed-beta path", () => {
     });
     await page.getByRole("link", { name: "fake-e2e" }).click();
     await page.getByRole("button", { name: "Connect / show QR" }).click();
-    await expect(page.getByText(/Ban risk/i)).toBeVisible();
+    const qrDialog = page.getByRole("dialog");
+    await expect(qrDialog.getByRole("heading", { name: "Connect WhatsApp" })).toBeVisible();
+    await expect(qrDialog.getByText(/Ban risk/i)).toBeVisible();
 
     // Use API login for bearer (browser cookie jar is separate from this request context).
     const login = await request.post("/api/v1/auth/login", {
