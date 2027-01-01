@@ -32,22 +32,24 @@ test.describe("dashboard smoke", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({
       timeout: 30_000,
     });
+    await page.getByRole("link", { name: "Sessions", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
     await expect(page.getByText("No sessions yet")).toBeVisible();
 
-    await page.getByRole("link", { name: "Messages" }).click();
+    await page.getByRole("link", { name: "Messages", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Message log" })).toBeVisible();
 
-    await page.getByRole("link", { name: "API tokens" }).click();
+    await page.getByRole("link", { name: "API tokens", exact: true }).click();
     await expect(page.getByRole("heading", { name: /Personal access tokens/i })).toBeVisible();
     await page.getByLabel("Name").fill("e2e-pat");
     await page.getByRole("button", { name: "Create token" }).click();
     await expect(page.getByText(/will not be shown again/i)).toBeVisible();
     await page.getByRole("button", { name: "Done" }).click();
 
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });

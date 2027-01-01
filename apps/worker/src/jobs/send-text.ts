@@ -22,13 +22,23 @@ const PRE_SEND_RETRYABLE = new Set([
 export async function claimOutboundForSend(
   db: Db["db"],
   messageId: string,
+  accountId?: string,
 ): Promise<{ status: "claimed" | "already_sent" | "busy" | "missing" | "failed" }> {
-  const claimed = await db.execute(sql`
-    update outbound_messages
-    set status = 'sending', updated_at = now()
-    where id = ${messageId}::uuid and status = 'queued'
-    returning id
-  `);
+  const claimed = accountId
+    ? await db.execute(sql`
+        update outbound_messages
+        set status = 'sending', updated_at = now()
+        where id = ${messageId}::uuid
+          and account_id = ${accountId}::uuid
+          and status = 'queued'
+        returning id
+      `)
+    : await db.execute(sql`
+        update outbound_messages
+        set status = 'sending', updated_at = now()
+        where id = ${messageId}::uuid and status = 'queued'
+        returning id
+      `);
   if (claimed[0]) return { status: "claimed" };
 
   const [row] = await db
@@ -37,7 +47,11 @@ export async function claimOutboundForSend(
       providerMessageId: outboundMessages.providerMessageId,
     })
     .from(outboundMessages)
-    .where(eq(outboundMessages.id, messageId))
+    .where(
+      accountId
+        ? and(eq(outboundMessages.id, messageId), eq(outboundMessages.accountId, accountId))
+        : eq(outboundMessages.id, messageId),
+    )
     .limit(1);
   if (!row) return { status: "missing" };
   if (row.status === "sent" || row.providerMessageId) return { status: "already_sent" };
@@ -118,8 +132,17 @@ export function startSendTextWorker(args: {
         throw new DelayedError();
       }
 
-      const claim = await claimOutboundForSend(db, payload.messageId);
+      const claim = await claimOutboundForSend(db, payload.messageId, payload.accountId);
       if (claim.status === "already_sent") {
+        await db
+          .update(outboundMessages)
+          .set({ status: "sent", bodyText: null, updatedAt: new Date() })
+          .where(
+            and(
+              eq(outboundMessages.id, payload.messageId),
+              eq(outboundMessages.accountId, payload.accountId),
+            ),
+          );
         await markRedacted(job, payload as unknown as Record<string, unknown>);
         return { skipped: true, reason: "already_sent" };
       }
@@ -154,7 +177,12 @@ export function startSendTextWorker(args: {
               bodyText: null,
               updatedAt: new Date(),
             })
-            .where(eq(outboundMessages.id, payload.messageId));
+            .where(
+              and(
+                eq(outboundMessages.id, payload.messageId),
+                eq(outboundMessages.accountId, payload.accountId),
+              ),
+            );
           try {
             await insertMessageLog(db, {
               accountId: payload.accountId,
@@ -193,7 +221,22 @@ export function startSendTextWorker(args: {
           return { failed: true, error: errMsg };
         }
 
-        // Mark sent FIRST so post-send failures cannot trigger a resend.
+        // Persist the provider id immediately so a crash cannot look like a never-sent row.
+        await db
+          .update(outboundMessages)
+          .set({
+            providerMessageId: result.messageId,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(outboundMessages.id, payload.messageId),
+              eq(outboundMessages.accountId, payload.accountId),
+              eq(outboundMessages.status, "sending"),
+            ),
+          );
+
+        // Mark sent so post-send failures cannot trigger a resend.
         await db
           .update(outboundMessages)
           .set({
@@ -203,7 +246,11 @@ export function startSendTextWorker(args: {
             updatedAt: new Date(),
           })
           .where(
-            and(eq(outboundMessages.id, payload.messageId), eq(outboundMessages.status, "sending")),
+            and(
+              eq(outboundMessages.id, payload.messageId),
+              eq(outboundMessages.accountId, payload.accountId),
+              eq(outboundMessages.status, "sending"),
+            ),
           );
 
         await markRedacted(job, payload as unknown as Record<string, unknown>);
@@ -262,6 +309,7 @@ export function startSendTextWorker(args: {
             .where(
               and(
                 eq(outboundMessages.id, payload.messageId),
+                eq(outboundMessages.accountId, payload.accountId),
                 eq(outboundMessages.status, "sending"),
               ),
             );
@@ -275,7 +323,12 @@ export function startSendTextWorker(args: {
             bodyText: null,
             updatedAt: new Date(),
           })
-          .where(eq(outboundMessages.id, payload.messageId));
+          .where(
+            and(
+              eq(outboundMessages.id, payload.messageId),
+              eq(outboundMessages.accountId, payload.accountId),
+            ),
+          );
         await markRedacted(job, payload as unknown as Record<string, unknown>);
         throw err;
       }

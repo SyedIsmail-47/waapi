@@ -1,0 +1,66 @@
+diff --git a/dist/cjs/classes/job-scheduler.js b/dist/cjs/classes/job-scheduler.js
+index c7377d259c494c5752a5da6239e9faabacbf9bd6..18795e15ddfb6a6b0884f09ebee643e2b6a4152f 100644
+--- a/dist/cjs/classes/job-scheduler.js
++++ b/dist/cjs/classes/job-scheduler.js	
+@@ -232,7 +232,7 @@ const defaultRepeatStrategy = (millis, opts) => {
+     const dateFromMillis = new Date(millis);
+     const startDate = opts.startDate && new Date(opts.startDate);
+     const currentDate = startDate > dateFromMillis ? startDate : dateFromMillis;
+-    const interval = (0, cron_parser_1.parseExpression)(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
++    const interval = cron_parser_1.CronExpressionParser.parse(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
+     try {
+         if (opts.immediately) {
+             return new Date().getTime();
+diff --git a/dist/cjs/classes/repeat.js b/dist/cjs/classes/repeat.js
+index 895a1a79458693cf2a5fd90ca9f5f1990204e364..9dc4a7de951aa1acf955ab487f0dc46480872172 100644
+--- a/dist/cjs/classes/repeat.js
++++ b/dist/cjs/classes/repeat.js	
+@@ -187,7 +187,7 @@ const getNextMillis = (millis, opts) => {
+     const currentDate = opts.startDate && new Date(opts.startDate) > new Date(millis)
+         ? new Date(opts.startDate)
+         : new Date(millis);
+-    const interval = (0, cron_parser_1.parseExpression)(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
++    const interval = cron_parser_1.CronExpressionParser.parse(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
+     try {
+         if (opts.immediately) {
+             return new Date().getTime();
+diff --git a/dist/esm/classes/job-scheduler.js b/dist/esm/classes/job-scheduler.js
+index 28b221e52d1d4f8f2fa548b3c0a14196053d661e..2191f44fb0d71880d7f0c2f5a620cc33cda987b6 100644
+--- a/dist/esm/classes/job-scheduler.js
++++ b/dist/esm/classes/job-scheduler.js	
+@@ -1,5 +1,5 @@
+ import { __rest } from "tslib";
+-import { parseExpression } from 'cron-parser';
++import { CronExpressionParser } from 'cron-parser';
+ import { Job } from './job';
+ import { QueueBase } from './queue-base';
+ import { SpanKind, TelemetryAttributes } from '../enums';
+@@ -228,7 +228,7 @@ export const defaultRepeatStrategy = (millis, opts) => {
+     const dateFromMillis = new Date(millis);
+     const startDate = opts.startDate && new Date(opts.startDate);
+     const currentDate = startDate > dateFromMillis ? startDate : dateFromMillis;
+-    const interval = parseExpression(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
++    const interval = CronExpressionParser.parse(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
+     try {
+         if (opts.immediately) {
+             return new Date().getTime();
+diff --git a/dist/esm/classes/repeat.js b/dist/esm/classes/repeat.js
+index 38ba1065ec5dfdb8b16da2f7536faeb39a50b9f0..f747638fa9af4552db9c2a9a3ef7c1ddbe818952 100644
+--- a/dist/esm/classes/repeat.js
++++ b/dist/esm/classes/repeat.js	
+@@ -1,5 +1,5 @@
+ import { __rest } from "tslib";
+-import { parseExpression } from 'cron-parser';
++import { CronExpressionParser } from 'cron-parser';
+ import { createHash } from 'crypto';
+ import { QueueBase } from './queue-base';
+ export class Repeat extends QueueBase {
+@@ -183,7 +183,7 @@ export const getNextMillis = (millis, opts) => {
+     const currentDate = opts.startDate && new Date(opts.startDate) > new Date(millis)
+         ? new Date(opts.startDate)
+         : new Date(millis);
+-    const interval = parseExpression(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
++    const interval = CronExpressionParser.parse(pattern, Object.assign(Object.assign({}, opts), { currentDate }));
+     try {
+         if (opts.immediately) {
+             return new Date().getTime();

@@ -38,9 +38,11 @@ test.describe("fake driver closed-beta path", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({
       timeout: 30_000,
     });
+    await page.getByRole("link", { name: "Sessions", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
 
     await page.getByLabel("New session name").fill("fake-e2e");
     await page.getByRole("button", { name: "Create session" }).click();
@@ -49,7 +51,9 @@ test.describe("fake driver closed-beta path", () => {
     });
     await page.getByRole("link", { name: "fake-e2e" }).click();
     await page.getByRole("button", { name: "Connect / show QR" }).click();
-    await expect(page.getByText(/Ban risk/i)).toBeVisible();
+    const qrDialog = page.getByRole("dialog");
+    await expect(qrDialog.getByRole("heading", { name: "Connect WhatsApp" })).toBeVisible();
+    await expect(qrDialog.getByText(/Ban risk/i)).toBeVisible();
 
     // Use API login for bearer (browser cookie jar is separate from this request context).
     const login = await request.post("/api/v1/auth/login", {

@@ -18,9 +18,9 @@ const notFound = () =>
   Object.assign(new Error("Session not found"), { statusCode: 404, code: "NOT_FOUND" });
 
 const routes: FastifyPluginAsync = async (app) => {
-  const accountAuth = { preHandler: app.requireAuthType("jwt", "pat") };
+  const accountAuth = { preValidation: app.requireAuthType("jwt", "pat") };
 
-  app.post("/", accountAuth, async (request, reply) =>
+  app.post("/", { ...accountAuth, schema: { tags: ["sessions"], body: createSessionBodySchema } }, async (request, reply) =>
     reply
       .code(201)
       .send(
@@ -33,11 +33,11 @@ const routes: FastifyPluginAsync = async (app) => {
       ),
   );
 
-  app.get("/", accountAuth, async (request) =>
+  app.get("/", { ...accountAuth, schema: { tags: ["sessions"] } }, async (request) =>
     listSessions(app.database, request.identity.accountId),
   );
 
-  app.get<{ Params: { id: string } }>("/:id", accountAuth, async (request) =>
+  app.get<{ Params: { id: string } }>("/:id", { ...accountAuth, schema: { tags: ["sessions"], params: paramsSchema } }, async (request) =>
     getSessionPublic(
       app.database,
       request.identity.accountId,
@@ -45,7 +45,7 @@ const routes: FastifyPluginAsync = async (app) => {
     ),
   );
 
-  app.patch<{ Params: { id: string } }>("/:id", accountAuth, async (request) =>
+  app.patch<{ Params: { id: string } }>("/:id", { ...accountAuth, schema: { tags: ["sessions"], params: paramsSchema, body: updateSessionBodySchema } }, async (request) =>
     renameSession(
       app.database,
       request.identity.accountId,
@@ -54,7 +54,7 @@ const routes: FastifyPluginAsync = async (app) => {
     ),
   );
 
-  app.delete<{ Params: { id: string } }>("/:id", accountAuth, async (request, reply) => {
+  app.delete<{ Params: { id: string } }>("/:id", { ...accountAuth, schema: { tags: ["sessions"], params: paramsSchema } }, async (request, reply) => {
     const result = await deleteSession(
       app.database,
       request.identity.accountId,
@@ -64,7 +64,7 @@ const routes: FastifyPluginAsync = async (app) => {
   });
 
   for (const action of ["connect", "disconnect", "logout"] as const) {
-    app.post<{ Params: { id: string } }>(`/:id/${action}`, accountAuth, async (request, reply) => {
+    app.post<{ Params: { id: string } }>(`/:id/${action}`, { ...accountAuth, schema: { tags: ["sessions"], params: paramsSchema } }, async (request, reply) => {
       await command(
         app.database,
         request.identity.accountId,
@@ -78,7 +78,7 @@ const routes: FastifyPluginAsync = async (app) => {
 
   app.get<{ Params: { id: string } }>(
     "/:id/status",
-    { preHandler: app.requireAuthType("jwt", "pat", "session_key") },
+    { preValidation: app.requireAuthType("jwt", "pat", "session_key"), schema: { tags: ["sessions"], params: paramsSchema } },
     async (request) => {
       const id = paramsSchema.parse(request.params).id;
       if (
@@ -91,8 +91,14 @@ const routes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.post<{ Params: { id: string } }>("/:id/keys", accountAuth, async (request, reply) => {
-    const body = z.object({ name: z.string().min(1).max(80) }).parse(request.body);
+  const createKeyBody = z.object({ name: z.string().min(1).max(80) });
+  const keyParams = z.object({ id: z.string().uuid(), keyId: z.string().uuid() });
+
+  app.post<{ Params: { id: string } }>(
+    "/:id/keys",
+    { ...accountAuth, schema: { tags: ["sessions"], params: paramsSchema, body: createKeyBody } },
+    async (request, reply) => {
+    const body = createKeyBody.parse(request.body);
     return reply
       .code(201)
       .send(
@@ -105,21 +111,22 @@ const routes: FastifyPluginAsync = async (app) => {
       );
   });
 
-  app.get<{ Params: { id: string } }>("/:id/keys", accountAuth, async (request) =>
-    listSessionKeys(
-      app.database,
-      request.identity.accountId,
-      paramsSchema.parse(request.params).id,
-    ),
+  app.get<{ Params: { id: string } }>(
+    "/:id/keys",
+    { ...accountAuth, schema: { tags: ["sessions"], params: paramsSchema } },
+    async (request) =>
+      listSessionKeys(
+        app.database,
+        request.identity.accountId,
+        paramsSchema.parse(request.params).id,
+      ),
   );
 
   app.delete<{ Params: { id: string; keyId: string } }>(
     "/:id/keys/:keyId",
-    accountAuth,
+    { ...accountAuth, schema: { tags: ["sessions"], params: keyParams } },
     async (request, reply) => {
-      const parsed = z
-        .object({ id: z.string().uuid(), keyId: z.string().uuid() })
-        .parse(request.params);
+      const parsed = keyParams.parse(request.params);
       await revokeSessionKey(
         app.database,
         request.identity.accountId,

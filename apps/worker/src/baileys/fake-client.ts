@@ -23,6 +23,7 @@ type FakeHandle = {
     ...args: Parameters<WAClientEvents[K]>
   ) => void;
   setStatus: (status: SessionStatus, detail?: StatusDetail) => void;
+  clearQrTimer: () => void;
 };
 
 const registry = new Map<string, FakeHandle>();
@@ -39,6 +40,7 @@ export const FakeControl = {
     if (!handle) throw new Error(`Fake session not found: ${sessionId}`);
     const phone = phoneNumber ?? handle.phoneNumber ?? "+15550001111";
     handle.phoneNumber = phone;
+    handle.clearQrTimer();
     handle.setStatus("connected", { phoneNumber: phone, reconnect: "none" });
   },
   injectSendTimeout(sessionId: string): void {
@@ -103,6 +105,8 @@ export async function createFakeClient(opts: FakeClientOptions): Promise<WAClien
       setStatus("connecting");
       if (qrTimer) clearTimeout(qrTimer);
       qrTimer = setTimeout(() => {
+        qrTimer = null;
+        if (status === "connected" || disposed) return;
         qrSeq += 1;
         const qr = `FAKE-QR-${sessionId.slice(0, 8)}-${qrSeq}`;
         const handle = registry.get(sessionId);
@@ -178,6 +182,12 @@ export async function createFakeClient(opts: FakeClientOptions): Promise<WAClien
     sendTimeoutNext: false,
     emit,
     setStatus,
+    clearQrTimer: () => {
+      if (qrTimer) {
+        clearTimeout(qrTimer);
+        qrTimer = null;
+      }
+    },
   });
 
   return client;

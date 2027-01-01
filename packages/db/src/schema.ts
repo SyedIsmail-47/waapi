@@ -47,7 +47,7 @@ export const users = pgTable(
     disabledAt: timestamp("disabled_at", { withTimezone: true }),
     /** Incremented on logout-all / password change so outstanding access JWTs die immediately. */
     tokenVersion: integer("token_version").notNull().default(0),
-    /** Legal terms version accepted at signup (e.g. "2026-10-22"). */
+    /** Legal terms version accepted at signup (e.g. "2026-12-27"). */
     termsVersion: text("terms_version"),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

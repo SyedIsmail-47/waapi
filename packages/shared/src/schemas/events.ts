@@ -10,7 +10,7 @@ export const webhookEnvelopeSchema = z.object({
   accountId: z.string().uuid(),
   sessionId: z.string().uuid(),
   createdAt: z.string().datetime(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
 });
 
 export type WebhookEnvelope = z.infer<typeof webhookEnvelopeSchema>;

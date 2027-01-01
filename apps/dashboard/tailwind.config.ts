@@ -31,13 +31,16 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"IBM Plex Sans"', "sans-serif"],
-        display: ["Fraunces", "Georgia", "serif"],
+        sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
       },
       borderRadius: {
-        lg: "0",
-        md: "0",
-        sm: "0",
+        lg: "1rem",
+        md: "0.75rem",
+        sm: "0.5rem",
+      },
+      boxShadow: {
+        card: "var(--shadow)",
       },
     },
   },

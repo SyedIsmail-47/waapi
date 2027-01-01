@@ -42,7 +42,9 @@ tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 plain="${OUTPUT:-$tmpdir/restored.sql}"
 
-age -d -i "$IDENTITY" -o /dev/stdout "$INPUT" | gzip -dc > "$plain"
+# Decrypt to a temp file first. `age -o /dev/stdout` fails on Git Bash/Windows.
+age -d -i "$IDENTITY" -o "$tmpdir/dump.sql.gz" "$INPUT"
+gzip -dc "$tmpdir/dump.sql.gz" > "$plain"
 
 if [[ "$SKIP_PSQL" -eq 1 ]]; then
   echo "decrypted dump written (skip-psql)"

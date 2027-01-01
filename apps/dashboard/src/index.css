@@ -3,25 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --ink: #14201a;
-  --muted: #5c6b63;
-  --paper: #f3f6f2;
+  --ink: #10211c;
+  --muted: #5b6b64;
+  --paper: #f4f7f6;
   --panel: #ffffff;
-  --line: #d5ddd7;
-  --accent: #1f7a4c;
-  --accent-soft: #e4f3ea;
+  --line: #d5e0db;
+  --accent: #0f766e;
+  --accent-soft: #e6f4f1;
   --warn: #9a5b12;
+  --shadow: 0 18px 40px rgba(16, 33, 28, 0.06);
 }
 
 .dark {
-  --ink: #e8efe9;
-  --muted: #9aaba0;
-  --paper: #0f1612;
-  --panel: #161e19;
-  --line: #2a3830;
-  --accent: #3dba75;
-  --accent-soft: #1a2e23;
+  --ink: #e7f2ee;
+  --muted: #9aaba4;
+  --paper: #0c1412;
+  --panel: #13201c;
+  --line: #24352f;
+  --accent: #2dd4bf;
+  --accent-soft: #16302b;
   --warn: #e0a04a;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
 }
 
 html,
@@ -34,13 +36,21 @@ body {
   margin: 0;
   color: var(--ink);
   background:
-    radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb, var(--accent-soft) 80%, transparent) 0%, transparent 55%),
-    radial-gradient(900px 500px at 100% 0%, color-mix(in srgb, var(--line) 40%, transparent) 0%, transparent 50%),
+    radial-gradient(900px 480px at 0% -10%, color-mix(in srgb, var(--accent-soft) 90%, transparent) 0%, transparent 55%),
+    radial-gradient(700px 420px at 100% 0%, color-mix(in srgb, var(--line) 50%, transparent) 0%, transparent 50%),
     var(--paper);
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-display,
 .display {
-  font-family: Fraunces, Georgia, serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.card-surface {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
 }

@@ -46,11 +46,14 @@ export async function getAccount(db: Db["db"], accountId: string) {
   return rows[0] ?? null;
 }
 
+const GLOBAL_SESSION_LOCK = 88112233;
+
 export type CreateSessionInput = {
   accountId: string;
   name: string;
   maxSessionsPerNode: number;
   currentNodeSessionCount: number;
+  globalMaxSessions: number;
 };
 
 export async function createSessionTransactional(
@@ -59,6 +62,7 @@ export async function createSessionTransactional(
 ) {
   return db.transaction(async (tx) => {
     // Serialize creates per account so concurrent Promise.all cannot overshoot maxSessions.
+    await tx.execute(sql`select pg_advisory_xact_lock(${GLOBAL_SESSION_LOCK})`);
     await tx.execute(sql`select id from accounts where id = ${input.accountId} for update`);
     const accountRows = await tx
       .select()
@@ -83,6 +87,13 @@ export async function createSessionTransactional(
     const count = countRows[0]?.count ?? 0;
     if (count >= account.maxSessions) {
       throw new Error("ACCOUNT_SESSION_CAP");
+    }
+    const globalRows = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(sessions)
+      .where(and(ne(sessions.status, "logged_out"), isNull(sessions.deletedAt)));
+    if ((globalRows[0]?.count ?? 0) >= input.globalMaxSessions) {
+      throw new Error("GLOBAL_SESSION_CAP");
     }
     if (input.currentNodeSessionCount >= input.maxSessionsPerNode) {
       throw new Error("NODE_SESSION_CAP");

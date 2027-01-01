@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/states";
 import { StatusBadge } from "@/components/sessions/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -36,14 +37,14 @@ export function SessionsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="font-display text-3xl text-ink">Sessions</h1>
-        <p className="text-sm text-muted">Connected WhatsApp numbers for your account.</p>
-      </header>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <PageHeader
+        title="Sessions"
+        description="Connected WhatsApp numbers for your account."
+      />
 
       <form
-        className="flex flex-wrap items-end gap-3 border border-line bg-panel p-4"
+        className="card-surface flex flex-wrap items-end gap-3 p-4"
         onSubmit={(e) => {
           e.preventDefault();
           const value = name.trim() || `phone-${Date.now().toString().slice(-4)}`;
@@ -80,9 +81,9 @@ export function SessionsPage() {
         <EmptyState title="No sessions yet" description="Create a session to link a WhatsApp number." />
       ) : null}
       {sessions.data && sessions.data.length > 0 ? (
-        <ul className="divide-y divide-line border border-line bg-panel">
+        <ul className="card-surface divide-y divide-line">
           {sessions.data.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
               <div>
                 <Link className="font-medium text-ink hover:underline" to={`/sessions/${row.id}`}>
                   {row.name}

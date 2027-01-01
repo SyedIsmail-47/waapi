@@ -37,7 +37,7 @@ export function ShowOnceTokenDialog({
             Copy this token now. It will not be shown again.
           </DialogDescription>
         </DialogHeader>
-        <code className="block break-all border border-line bg-paper p-3 font-mono text-xs text-ink">
+        <code className="block break-all rounded-lg border border-line bg-paper p-3 font-mono text-xs text-ink">
           {token}
         </code>
         <div className="flex gap-2">

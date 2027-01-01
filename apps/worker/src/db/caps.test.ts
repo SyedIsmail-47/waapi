@@ -49,6 +49,7 @@ describe("session caps", () => {
       name: "one",
       maxSessionsPerNode: 10,
       currentNodeSessionCount: 0,
+      globalMaxSessions: 10_000,
     });
     await expect(
       createSessionTransactional(db, {
@@ -56,6 +57,7 @@ describe("session caps", () => {
         name: "two",
         maxSessionsPerNode: 10,
         currentNodeSessionCount: 0,
+        globalMaxSessions: 10_000,
       }),
     ).rejects.toThrow("ACCOUNT_SESSION_CAP");
   });
@@ -70,6 +72,7 @@ describe("session caps", () => {
         name: "n1",
         maxSessionsPerNode: 1,
         currentNodeSessionCount: 1,
+        globalMaxSessions: 10_000,
       }),
     ).rejects.toThrow("NODE_SESSION_CAP");
     await db.delete(accounts).where(eq(accounts.id, other));
@@ -90,6 +93,7 @@ describe("session caps", () => {
           name: `c-${i}`,
           maxSessionsPerNode: 100,
           currentNodeSessionCount: 0,
+          globalMaxSessions: 10_000,
         }),
       ),
     );

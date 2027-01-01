@@ -1,6 +1,7 @@
 /**
  * Response schemas for every public route (validated in route-schemas.test.ts).
- * Handlers still parse request bodies manually; these document and guard shapes.
+ * Request bodies/params are attached on the Fastify routes so `/openapi.json`
+ * is generated from Zod. These response schemas remain the contract tests.
  *
  * Schemas are typed as ZodTypeAny to avoid TS2589 deep instantiation on complex
  * shared Zod objects (sessionDtoSchema et al.) during `tsc`.

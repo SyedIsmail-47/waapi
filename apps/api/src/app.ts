@@ -90,7 +90,22 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<BuiltApp> {
 
   await app.register(helmet, {
     global: true,
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: config.ENABLE_DOCS
+      ? {
+          directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", "data:"],
+            frameAncestors: ["'none'"],
+          },
+        }
+      : {
+          directives: {
+            defaultSrc: ["'none'"],
+            frameAncestors: ["'none'"],
+          },
+        },
   });
   await app.register(cors, {
     origin: corsOriginConfig() as boolean | string[],

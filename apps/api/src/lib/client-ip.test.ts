@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { clientIp } from "./client-ip.js";
 import { authRateLimitKey } from "./auth-rate-limit.js";
 
-function req(ip: string, headers: Record<string, string> = {}) {
-  return { ip, headers } as never;
+function req(
+  ip: string,
+  headers: Record<string, string> = {},
+  remoteAddress = "127.0.0.1",
+) {
+  return { ip, headers, raw: { socket: { remoteAddress } } } as never;
 }
 
 describe("clientIp", () => {
@@ -22,11 +26,18 @@ describe("clientIp", () => {
     expect(ip).toBe("10.0.0.5");
   });
 
-  it("uses CF-Connecting-IP only when TRUST_CLOUDFLARE=true", () => {
+  it("uses CF-Connecting-IP only when TRUST_CLOUDFLARE=true and the peer is a trusted proxy", () => {
     process.env.TRUST_CLOUDFLARE = "true";
     expect(clientIp(req("10.0.0.5", { "cf-connecting-ip": "203.0.113.9" }))).toBe(
       "203.0.113.9",
     );
+  });
+
+  it("ignores CF-Connecting-IP from a public TCP peer even when TRUST_CLOUDFLARE=true", () => {
+    process.env.TRUST_CLOUDFLARE = "true";
+    expect(
+      clientIp(req("198.51.100.20", { "cf-connecting-ip": "203.0.113.9" }, "198.51.100.20")),
+    ).toBe("198.51.100.20");
   });
 });
 

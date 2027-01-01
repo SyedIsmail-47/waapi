@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BRAND_NAME } from "@/brand";
+import { AuthLayout } from "@/components/auth/AuthLayout";
 import { TurnstileField } from "@/components/auth/TurnstileField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ export function LoginPage() {
     setError(null);
     try {
       await loginRequest(email, password, turnstileToken);
-      navigate("/sessions", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Sign in failed");
     } finally {
@@ -30,12 +30,8 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <header>
-        <p className="font-display text-4xl tracking-tight">{BRAND_NAME}</p>
-        <p className="mt-2 text-muted">Sign in to manage WhatsApp sessions.</p>
-      </header>
-      <form onSubmit={(e) => void onSubmit(e)} className="grid gap-4 border border-line bg-panel p-5">
+    <AuthLayout title="Sign in" description="Manage WhatsApp sessions, keys, and webhooks.">
+      <form onSubmit={(e) => void onSubmit(e)} className="card-surface grid gap-4 p-5">
         <div className="grid gap-1">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -59,16 +55,25 @@ export function LoginPage() {
           />
         </div>
         <TurnstileField onToken={setTurnstileToken} />
-        {error ? <p className="text-sm text-warn" role="alert">{error}</p> : null}
+        {error ? (
+          <p className="text-sm text-warn" role="alert">
+            {error}
+          </p>
+        ) : null}
         <Button type="submit" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </form>
       <p className="text-sm text-muted">
-        No account? <Link className="text-accent underline" to="/signup">Sign up</Link>
+        No account?{" "}
+        <Link className="text-accent underline" to="/signup">
+          Sign up
+        </Link>
         {" · "}
-        <Link className="text-accent underline" to="/forgot-password">Forgot password</Link>
+        <Link className="text-accent underline" to="/forgot-password">
+          Forgot password
+        </Link>
       </p>
-    </div>
+    </AuthLayout>
   );
 }

@@ -150,7 +150,9 @@ export async function usePostgresAuthState(opts: AuthStateOptions): Promise<Post
     },
     set: async (data: { [T in KeyType]?: { [id: string]: SignalDataTypeMap[T] | null } }) => {
       if (closed) return;
-      await db.transaction(async (tx) => {
+      await enqueueWrite(async () => {
+        if (closed) return;
+        await db.transaction(async (tx) => {
         const { version, key } = keyRing.current;
         const upserts: Array<{
           sessionId: string;
@@ -215,6 +217,7 @@ export async function usePostgresAuthState(opts: AuthStateOptions): Promise<Post
               },
             });
         }
+      });
       });
     },
   };

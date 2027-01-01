@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>wapidapi / waapi — SQA Functionality Status Report</title>
+  <link rel="stylesheet" href="print.css" />
+  <style>
+    table { page-break-inside: auto; }
+    tr, thead { page-break-inside: avoid; }
+    .status {
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 1pt 6pt;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .ok { background: #e4f3ea; color: #1f7a4c; }
+    .caveat { background: #fff4d6; color: #8a5a00; }
+    .partial { background: #e8eef8; color: #2a4d8f; }
+    .missing { background: #f8e8e8; color: #8f2a2a; }
+    .kpi { display: flex; gap: 8pt; margin: 0 0 12pt; }
+    .kpi div {
+      flex: 1;
+      border: 1px solid #d5ddd7;
+      padding: 8pt;
+      background: #f7faf8;
+    }
+    .kpi strong { display: block; font-size: 12pt; }
+  </style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="eyebrow">SQA functionality and improvement report</div>
+  <h1>wapidapi / waapi</h1>
+  <p style="font-size:13pt;max-width:34em;color:#5c6b63;">
+    Closed-beta status of every product surface: authentication, sessions, send,
+    webhooks, dashboard, billing/subscription, admin, and operations. Includes what
+    is working well, what to improve, and the current CI result after the SQA fix commit.
+  </p>
+  <p>
+    <span class="badge">Closed beta</span>
+    <span class="badge">Phase 4 Tier-1</span>
+    <span class="badge">SQA pass 20 Dec 2026</span>
+  </p>
+  <div class="meta">
+    <div><strong>Repository:</strong> https://github.com/SyedIsmail-47/waapi</div>
+    <div><strong>Branch / commit:</strong> main @ e9c7755</div>
+    <div><strong>Date:</strong> 20 December 2026</div>
+    <div><strong>Local SQA gates:</strong> lint, typecheck, build, Vitest 310 passed / 2 skipped</div>
+    <div><strong>GitHub CI on e9c7755:</strong> gitleaks success, build success, e2e Playwright success</div>
+    <div><strong>Classification:</strong> Engineering status — no secrets</div>
+  </div>
+</section>
+
+<h2>1. Verdict</h2>
+<p>
+  The product is a working closed-beta WhatsApp HTTP API, not a finished paid SaaS.
+  Core operator flows are implemented and now have a stronger test net after the SQA
+  remediations. Subscription enforcement works for trial and admin-assigned plans.
+  Self-serve paid checkout, legal copy, media/groups, and OpenAPI remain unfinished.
+</p>
+<div class="kpi">
+  <div><strong>Working</strong> Core auth, sessions, text send, webhooks, dashboard, trial billing</div>
+  <div><strong>Caveats</strong> Manual upgrades, Paddle not live-proven, Turnstile build pairing</div>
+  <div><strong>Not started</strong> Media, groups, webhook event parity</div>
+</div>
+<div class="warn">
+  Unofficial client. Not affiliated with WhatsApp or Meta. Ban risk applies to every connected number.
+</div>
+
+<h2>2. Status legend</h2>
+<table>
+  <tr><th>Status</th><th>Meaning</th></tr>
+  <tr><td><span class="status ok">Working</span></td><td>Implemented, used by API/dashboard, covered by tests or CI smoke.</td></tr>
+  <tr><td><span class="status caveat">Working with caveats</span></td><td>Usable, with a known gap, ops dependency, or incomplete proof.</td></tr>
+  <tr><td><span class="status partial">Partial</span></td><td>Code exists, but the customer-facing or production path is incomplete.</td></tr>
+  <tr><td><span class="status missing">Not started</span></td><td>Documented future work with no product surface yet.</td></tr>
+</table>
+
+<h2>3. What is working well</h2>
+<ul>
+  <li><strong>Tenant isolation.</strong> Session, send, webhook, and message queries are scoped by <code>account_id</code>. Cross-tenant session access returns 404 in the route matrix.</li>
+  <li><strong>Auth model.</strong> JWT + refresh cookie/CSRF, PATs, and per-session API keys. Keys are stored as SHA-256 hash plus prefix. After the SQA pass, logout-all and password change also revoke outstanding access JWTs via <code>token_version</code>.</li>
+  <li><strong>Session lifecycle.</strong> Create, QR/status, connect, disconnect, logout, rename, delete, session keys, and <code>PHONE_IN_USE</code> are in the API and dashboard.</li>
+  <li><strong>Queue-based text send.</strong> API never holds WhatsApp sockets. Send is idempotent, billed, rate-limited, and processed by the worker. Failed retries now replay the original error instead of HTTP 202.</li>
+  <li><strong>Webhooks.</strong> Per-session HTTPS endpoints, HMAC signature, timestamp header, encrypted outbox, retries, dead-letter, delivery log, test, and replay. Delivery no longer follows redirects.</li>
+  <li><strong>Caps and limits.</strong> Plan session caps and global/node caps exist. Send limits include daily/minute plan caps and a 7-day warm-up window.</li>
+  <li><strong>Dashboard coverage.</strong> Login, signup, verify, reset, sessions, session detail, messages, PATs, settings, and billing pages are present.</li>
+  <li><strong>Admin ops.</strong> Internal CLI/API can find users, suspend, set plan, revoke keys, force logout, mint invites, list failing webhooks, and list billing manual-review accounts.</li>
+  <li><strong>CI discipline.</strong> On commit <code>e9c7755</code>, GitHub ran gitleaks, lint/typecheck/build/tests, and Playwright smoke. All three jobs succeeded.</li>
+</ul>
+
+<h2>4. Full functionality status</h2>
+
+<h3>4.1 Authentication and account</h3>
+<table>
+  <tr><th>Functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Signup config / invite gate</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td><code>SIGNUPS_MODE</code> open/invite/closed.</td></tr>
+  <tr><td>Register with terms acceptance</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td><code>acceptTerms: true</code> required. Terms version stored.</td></tr>
+  <tr><td>Email verification / resend</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Required before normal login use.</td></tr>
+  <tr><td>Login / logout / refresh</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Refresh rotation, reuse detection, CSRF on cookie mode.</td></tr>
+  <tr><td>Forgot / reset password</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Reset now bumps token version.</td></tr>
+  <tr><td>Change password</td><td>API + settings</td><td><span class="status ok">Working</span></td><td>Revokes other refresh tokens and outstanding access JWTs.</td></tr>
+  <tr><td>Logout all devices</td><td>API + settings</td><td><span class="status ok">Working</span></td><td>Old access JWT returns 401 <code>TOKEN_REVOKED</code>.</td></tr>
+  <tr><td>Current user <code>/me</code></td><td>API + settings</td><td><span class="status ok">Working</span></td><td>JWT only.</td></tr>
+  <tr><td>Delete account</td><td>API + settings</td><td><span class="status ok">Working</span></td><td>Wipes sessions, keys, webhooks, logs, then account.</td></tr>
+  <tr><td>Personal access tokens</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Create, list, revoke. Plaintext shown once.</td></tr>
+  <tr><td>Cloudflare Turnstile</td><td>API + dashboard</td><td><span class="status caveat">Working with caveats</span></td><td>Production requires secret + dashboard site key. A dashboard image built without <code>VITE_TURNSTILE_SITE_KEY</code> hides the widget while the API still demands a token.</td></tr>
+  <tr><td>Auth rate limits / brute-force lock</td><td>API</td><td><span class="status ok">Working</span></td><td>Per-route auth limits and lockout exist.</td></tr>
+</table>
+
+<h3>4.2 WhatsApp sessions</h3>
+<table>
+  <tr><th>Functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Create / list / get / rename session</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Plan cap and billing gate on create.</td></tr>
+  <tr><td>Connect, QR, status poll</td><td>API + dashboard + worker</td><td><span class="status ok">Working</span></td><td>QR is returned only while <code>need_scan</code> and unexpired.</td></tr>
+  <tr><td>Disconnect / logout / delete</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Delete is async until worker logout finishes.</td></tr>
+  <tr><td>Encrypted Baileys auth state</td><td>Worker + Postgres</td><td><span class="status ok">Working</span></td><td>AES-256-GCM, key version, no <code>useMultiFileAuthState</code>.</td></tr>
+  <tr><td>Fake WhatsApp driver</td><td>Worker + admin + CI</td><td><span class="status ok">Working</span></td><td>Used by smoke/e2e. Production forbids fake driver.</td></tr>
+  <tr><td>Account / global / node session caps</td><td>API + worker</td><td><span class="status ok">Working</span></td><td>API checks are transactional. Worker opens are now serialized. Soft-deleted rows are excluded.</td></tr>
+  <tr><td>Phone already in use</td><td>Worker + API</td><td><span class="status ok">Working</span></td><td>Returns <code>PHONE_IN_USE</code>.</td></tr>
+  <tr><td>Session API keys</td><td>API + session detail</td><td><span class="status caveat">Working with caveats</span></td><td>Create/list/revoke work. Identity currently stores the key row id in <code>userId</code>.</td></tr>
+  <tr><td>Disconnect email alerts</td><td>Worker + email queue</td><td><span class="status caveat">Working with caveats</span></td><td>Dedupe is 6 hours. Claim now rolls back if enqueue fails. Remote logout may still skip the alert path.</td></tr>
+  <tr><td>Live device pairing on a real phone</td><td>Production acceptance</td><td><span class="status caveat">Working with caveats</span></td><td>Previously recorded as done in project docs. Not re-run in this SQA pass.</td></tr>
+</table>
+
+<h3>4.3 Messaging</h3>
+<table>
+  <tr><th>Functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Send text message</td><td><code>POST /api/v1/send-message</code></td><td><span class="status ok">Working</span></td><td>JWT, PAT, or matching session key. Requires <code>Idempotency-Key</code>.</td></tr>
+  <tr><td>Idempotent send</td><td>API + DB unique key</td><td><span class="status ok">Working</span></td><td>Duplicate keys do not send twice. Failed first attempt now retries as the original 4xx.</td></tr>
+  <tr><td>Per-session send throttle + jitter</td><td>Worker</td><td><span class="status ok">Working</span></td><td>Atomic Redis script after SQA fix.</td></tr>
+  <tr><td>Plan send limits and warm-up</td><td>API</td><td><span class="status ok">Working</span></td><td><code>429 SESSION_SEND_LIMIT</code>. Warm-up is 7 days / 30 per day / 3 per minute.</td></tr>
+  <tr><td>Message log list + cursor</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Metadata only by default. Bad cursor now returns 400. Failed outbound rows are merged into the session view.</td></tr>
+  <tr><td>Retention purge</td><td>API sweeper</td><td><span class="status ok">Working</span></td><td>Configurable retention; purge job exists.</td></tr>
+  <tr><td>Exactly-once send after crash</td><td>Worker</td><td><span class="status caveat">Working with caveats</span></td><td>Stale <code>sending</code> rows become <code>delivery_unknown</code>. A crash after WhatsApp accept and before DB <code>sent</code> can still duplicate.</td></tr>
+  <tr><td>Media send (image/audio/document)</td><td>API / worker</td><td><span class="status missing">Not started</span></td><td>Phase 4 Tier-2 WP-H.</td></tr>
+  <tr><td>Groups</td><td>API / worker</td><td><span class="status missing">Not started</span></td><td>Phase 4 Tier-2 WP-H.</td></tr>
+</table>
+
+<h3>4.4 Webhooks</h3>
+<table>
+  <tr><th>Functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Create / get / delete endpoint</td><td>API + session detail</td><td><span class="status ok">Working</span></td><td>HTTPS required in production. Secret stored encrypted.</td></tr>
+  <tr><td>HMAC-SHA256 + timestamp</td><td>Delivery worker</td><td><span class="status ok">Working</span></td><td>Customers must enforce their own replay window; published max-age guidance is thin.</td></tr>
+  <tr><td>SSRF protection</td><td>Register + delivery</td><td><span class="status ok">Working</span></td><td>Private/loopback blocked after DNS. Redirects now disabled.</td></tr>
+  <tr><td>Retries, dead-letter, delivery log</td><td>API worker</td><td><span class="status ok">Working</span></td><td>Exponential backoff and failing-webhook admin list.</td></tr>
+  <tr><td>Test delivery and replay</td><td>API + dashboard</td><td><span class="status ok">Working</span></td><td>Dashboard shows recent deliveries and can send a test.</td></tr>
+  <tr><td>Events: QR, session status, inbound, sent, failed</td><td>Worker outbox</td><td><span class="status caveat">Working with caveats</span></td><td>Inbound webhook payload can include message text. That is useful for customers and conflicts with a strict metadata-only default.</td></tr>
+  <tr><td>Webhook event parity</td><td>API / worker</td><td><span class="status missing">Not started</span></td><td>Phase 4 Tier-2 WP-I.</td></tr>
+</table>
+
+<h3>4.5 Dashboard and public site</h3>
+<table>
+  <tr><th>Functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Login, signup, forgot/reset, verify email</td><td>Dashboard</td><td><span class="status ok">Working</span></td><td>Protected routes redirect unauthenticated users.</td></tr>
+  <tr><td>Sessions list and detail</td><td>Dashboard</td><td><span class="status ok">Working</span></td><td>QR, keys, webhook form, deliveries.</td></tr>
+  <tr><td>Messages page</td><td>Dashboard</td><td><span class="status ok">Working</span></td><td>Reads metadata logs.</td></tr>
+  <tr><td>Settings: password, logout, delete</td><td>Dashboard</td><td><span class="status ok">Working</span></td><td>Theme toggle present.</td></tr>
+  <tr><td>PAT management page</td><td>Dashboard</td><td><span class="status ok">Working</span></td><td>Create/list/revoke.</td></tr>
+  <tr><td>Marketing home / pricing / docs</td><td>Static site</td><td><span class="status ok">Working</span></td><td>Prerendered for Cloudflare Pages.</td></tr>
+  <tr><td>Terms and Privacy pages</td><td>Static site</td><td><span class="status partial">Partial</span></td><td>Pages exist and are marked DRAFT. Default legal name/contact are placeholders unless env is set.</td></tr>
+  <tr><td>Signup Terms/Privacy links</td><td>Dashboard build</td><td><span class="status caveat">Working with caveats</span></td><td><code>VITE_PUBLIC_SITE_URL</code> is now passed into the dashboard image. Empty value still falls back to dashboard-relative paths.</td></tr>
+  <tr><td>OpenAPI from Zod</td><td>API docs</td><td><span class="status partial">Partial</span></td><td>Swagger can be enabled, but routes are not generated from Zod. Site docs mention <code>/docs</code> when enabled.</td></tr>
+</table>
+
+<h3>4.6 Billing and subscription</h3>
+<p>
+  Default closed-beta mode is <code>BILLING_PROVIDER=manual</code>. New accounts get a trial.
+  Paid upgrade in the dashboard is “contact support” unless Paddle is fully configured.
+  No card data is stored in waapi.
+</p>
+<table>
+  <tr><th>Plan</th><th>Sessions</th><th>Sends / day</th><th>Sends / minute</th><th>Public price</th><th>How it is assigned</th></tr>
+  <tr><td>Trial</td><td>1</td><td>50</td><td>5</td><td>Free trial</td><td>Default on signup when <code>TRIAL_DAYS</code> &gt; 0 (default 3).</td></tr>
+  <tr><td>Starter</td><td>1</td><td>500</td><td>20</td><td>Contact support</td><td>Admin <code>set-plan</code> or Paddle.</td></tr>
+  <tr><td>Pro</td><td>5</td><td>5000</td><td>60</td><td>Contact support</td><td>Admin <code>set-plan</code> or Paddle.</td></tr>
+  <tr><td>Enterprise</td><td>50</td><td>50,000</td><td>120</td><td>Contact support</td><td>Manual / admin. Checkout UI currently offers Starter and Pro only.</td></tr>
+</table>
+<table>
+  <tr><th>Subscription status</th><th>Product access</th><th>Status</th><th>Notes</th></tr>
+  <tr><td><code>trialing</code></td><td>Allowed until trial end</td><td><span class="status ok">Working</span></td><td>Expired trial becomes <code>expired</code>; create/send return 402 <code>BILLING_EXPIRED</code>.</td></tr>
+  <tr><td><code>active</code></td><td>Allowed</td><td><span class="status ok">Working</span></td><td>Set by admin plan change or successful Paddle payment.</td></tr>
+  <tr><td><code>past_due</code></td><td>Allowed during grace</td><td><span class="status ok">Working</span></td><td>Default grace 3 days. After grace, create/send blocked and extra sessions disconnected.</td></tr>
+  <tr><td><code>canceled</code></td><td>Allowed until period end</td><td><span class="status ok">Working</span></td><td>Then moves to <code>expired</code>.</td></tr>
+  <tr><td><code>paused</code></td><td>Blocked</td><td><span class="status ok">Working</span></td><td>Paddle pause path; treated as no product use.</td></tr>
+  <tr><td><code>expired</code></td><td>Blocked except billing GET and delete-account</td><td><span class="status ok">Working</span></td><td>402 on session create and send.</td></tr>
+</table>
+<table>
+  <tr><th>Billing functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Billing snapshot</td><td><code>GET /api/v1/billing</code> + dashboard</td><td><span class="status ok">Working</span></td><td>Shows plan, status, caps, trial end, grace.</td></tr>
+  <tr><td>Trial creation and expiry sweep</td><td>Signup + sweeper</td><td><span class="status ok">Working</span></td><td>Covered by billing tests.</td></tr>
+  <tr><td>Manual provider checkout</td><td>Dashboard upgrade buttons</td><td><span class="status caveat">Working with caveats</span></td><td>Returns contact-support. Buttons still appear before the click.</td></tr>
+  <tr><td>Admin set plan</td><td>CLI + internal API</td><td><span class="status ok">Working</span></td><td>Closed-beta path for paid access.</td></tr>
+  <tr><td>Paddle checkout and webhooks</td><td>API</td><td><span class="status partial">Partial</span></td><td>Signature, raw body, price allowlist, and event ledger are implemented. Not proven by e2e or a live Paddle account in this pass.</td></tr>
+  <tr><td>Refund / pause manual review</td><td>Admin list</td><td><span class="status ok">Working</span></td><td>Flags accounts; does not auto-suspend.</td></tr>
+  <tr><td>Public paid prices</td><td>Site / dashboard</td><td><span class="status missing">Not started</span></td><td>All paid plans say Contact support. <code>sendsPerMinute</code> is still marked TODO(owner).</td></tr>
+</table>
+
+<h3>4.7 Admin, ops, and quality gates</h3>
+<table>
+  <tr><th>Functionality</th><th>Surface</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Health / ready</td><td>API</td><td><span class="status caveat">Working with caveats</span></td><td><code>/health</code> is <code>{ status: "ok" }</code>. <code>/ready</code> 503 still returns <code>{ status: "not_ready" }</code>.</td></tr>
+  <tr><td>Prometheus metrics</td><td>Internal :3001</td><td><span class="status ok">Working</span></td><td>Must stay off the public nginx.</td></tr>
+  <tr><td>Admin user/account operations</td><td>CLI + :3001</td><td><span class="status ok">Working</span></td><td>Single shared <code>ADMIN_API_SECRET</code>. Bind internal port to loopback in production.</td></tr>
+  <tr><td>Invite minting</td><td>Admin</td><td><span class="status ok">Working</span></td><td>Plaintext code returned once.</td></tr>
+  <tr><td>Production preflight</td><td><code>pnpm preflight</code></td><td><span class="status ok">Working</span></td><td>Refuses placeholders, console email, missing keys. Not a CI job.</td></tr>
+  <tr><td>Encrypted backups</td><td>Scripts</td><td><span class="status caveat">Working with caveats</span></td><td>Backup/restore scripts exist. Restore tests skip without <code>age</code>/<code>gzip</code>.</td></tr>
+  <tr><td>Lint / typecheck / unit+integration tests</td><td>Local + CI build job</td><td><span class="status ok">Working</span></td><td>Local 310 passed / 2 skipped. CI build job succeeded on e9c7755.</td></tr>
+  <tr><td>Playwright smoke</td><td>CI e2e job</td><td><span class="status ok">Working</span></td><td>Succeeded on e9c7755. Signup UI, forgot-password page, and Paddle are not in e2e.</td></tr>
+  <tr><td>Secret scanning</td><td>CI gitleaks</td><td><span class="status ok">Working</span></td><td>Succeeded on e9c7755.</td></tr>
+  <tr><td>Phase 5 parity branch</td><td>Git</td><td><span class="status missing">Not started</span></td><td>Empty future branch.</td></tr>
+</table>
+
+<h2>5. What I think we should improve</h2>
+<ol>
+  <li><strong>Make closed beta operable without tribal knowledge.</strong> Pair Turnstile site key with the dashboard image at build time. Require <code>VITE_PUBLIC_SITE_URL</code> in production compose. Keep using the smoke overlay for local prod-shaped runs, not <code>docker:up:prod</code>.</li>
+  <li><strong>Finish the commercial path.</strong> Decide whether closed beta stays manual-billing. If yes, hide upgrade buttons until a provider URL exists. If Paddle is next, run the runbook checklist against sandbox and add one e2e or recorded webhook fixture.</li>
+  <li><strong>Replace draft legal pages before taking real customer money.</strong> Terms, privacy, legal name, and contact are still placeholders.</li>
+  <li><strong>Publish a real API contract.</strong> Generate OpenAPI from the Zod route schemas, or stop describing docs as generated. Customers integrating send/webhooks need this.</li>
+  <li><strong>Harden send durability.</strong> Persist a provider-side in-flight marker before or immediately around WhatsApp accept so a crash cannot double-send. Keep <code>delivery_unknown</code> visible in the dashboard.</li>
+  <li><strong>Close remaining security/ops nits.</strong> Align <code>/ready</code> errors, stop trusting <code>CF-Connecting-IP</code> unless the edge is guaranteed, encrypt or shorten QR Redis TTL further, and send a logout alert on remote logout.</li>
+  <li><strong>Do not start Tier-2 until go-live gates are green.</strong> Media and groups increase ban and storage risk. After legal, billing, and live pairing are stable, add media send first, then groups, then extra webhook events.</li>
+  <li><strong>Keep CI as the merge gate.</strong> Direct pushes to <code>main</code> can bypass required e2e. Future work should land through PRs and wait for gitleaks, build, and e2e.</li>
+  <li><strong>Refresh stale docs.</strong> Developer guide still mentions ~306 tests and an older migration range in the tree map. Test count is now 310 passed / 2 skipped, and migration 0012 exists.</li>
+  <li><strong>Run a restore drill.</strong> Backup scripts are not proven until <code>age</code>/<code>gzip</code> restore is exercised on a spare database.</li>
+</ol>
+
+<h2>6. Recommended next sequence</h2>
+<table>
+  <tr><th>Order</th><th>Work</th><th>Why</th></tr>
+  <tr><td>1</td><td>Production env pairing: Turnstile, site URL, legal env, Resend, backups</td><td>Prevents login and legal-link failures on first real users.</td></tr>
+  <tr><td>2</td><td>Replace DRAFT legal pages</td><td>Required before paid or public signup.</td></tr>
+  <tr><td>3</td><td>Choose manual vs Paddle and prove the chosen path</td><td>Subscription status already enforces access; collection of money does not.</td></tr>
+  <tr><td>4</td><td>OpenAPI + customer webhook verification notes</td><td>Makes the HTTP API usable by external developers.</td></tr>
+  <tr><td>5</td><td>Send crash-window and logout-alert fixes</td><td>Reduces duplicate messages and missed ops emails.</td></tr>
+  <tr><td>6</td><td>Tier-2 media, then groups, then webhook parity</td><td>Product expansion after the closed-beta core is trustworthy.</td></tr>
+</table>
+
+<h2>7. Evidence used for this report</h2>
+<ul>
+  <li>Source review of API routes, dashboard pages, worker jobs, billing state machine, plans, and admin CLI.</li>
+  <li>Local SDLC gates after SQA fixes: lint, typecheck, production build, dashboard unit tests, Vitest.</li>
+  <li>GitHub Actions run for <code>e9c7755</code>: <a href="https://github.com/SyedIsmail-47/waapi/actions/runs/50674692033">CI run 69</a>.</li>
+  <li>Existing product docs: README, developer guide, runbook, billing design.</li>
+</ul>
+<p class="muted">
+  This report describes current repository behavior. It is not a live production audit of the VPS, Cloudflare, Paddle, or a customer WhatsApp number.
+</p>
+
+<div class="footer-note">
+  wapidapi / waapi SQA functionality status report · 20 December 2026 · commit e9c7755 · no secrets included
+</div>
+
+</body>
+</html>

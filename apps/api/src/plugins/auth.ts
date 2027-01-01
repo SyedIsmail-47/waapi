@@ -127,6 +127,7 @@ export default fp(async (app) => {
         role: row!.role as Identity["role"],
         isAdmin: row!.is_admin,
         tokenVersion: 0,
+        credentialId: row!.id,
         authType: "pat",
         tokenHash: hash,
         scopes: row!.scopes ?? ["account"],
@@ -141,7 +142,12 @@ export default fp(async (app) => {
       const rows = await app.database.db.execute(sql`
         select
           k.id, k.account_id, k.session_id, k.last_used_at,
-          a.suspended_at as account_suspended_at
+          a.suspended_at as account_suspended_at,
+          (
+            select u.id from users u
+            where u.account_id = k.account_id and u.role = 'owner' and u.disabled_at is null
+            limit 1
+          ) as owner_id
         from session_api_keys k
         join accounts a on a.id = k.account_id
         where k.token_hash = ${hash}
@@ -155,6 +161,7 @@ export default fp(async (app) => {
             session_id: string;
             last_used_at: Date | null;
             account_suspended_at: Date | null;
+            owner_id: string | null;
           }
         | undefined;
       if (!row || row.account_suspended_at) {
@@ -174,12 +181,16 @@ export default fp(async (app) => {
             .where(eq(sessionApiKeys.id, row!.id)),
         row!.last_used_at,
       );
+      if (!row!.owner_id) {
+        await fail(httpError("Forbidden", 403, "FORBIDDEN"));
+      }
       request.identity = {
-        userId: row!.id,
+        userId: row!.owner_id!,
         accountId: row!.account_id,
         role: "member",
         isAdmin: false,
         tokenVersion: 0,
+        credentialId: row!.id,
         authType: "session_key",
         sessionId: row!.session_id,
         tokenHash: hash,

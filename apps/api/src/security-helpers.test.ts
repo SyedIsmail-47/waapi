@@ -94,7 +94,7 @@ describe("webhook URL SSRF protection", () => {
 describe("webhook HMAC", () => {
   it("signs payloads and verifies only an exact signature", () => {
     const secret = "webhook-test-secret";
-    const timestamp = 1_729_000_000;
+    const timestamp = Math.floor(Date.now() / 1000);
     const body = JSON.stringify({ type: "message.received", id: "evt_1" });
     const signature = signPayload(secret, timestamp, body);
 
@@ -104,6 +104,7 @@ describe("webhook HMAC", () => {
     expect(verifySignature(secret, timestamp, `${body} `, signature)).toBe(false);
     expect(verifySignature(secret, timestamp + 1, body, signature)).toBe(false);
     expect(verifySignature(secret, timestamp, body, "not-a-signature")).toBe(false);
+    expect(verifySignature(secret, timestamp - 10_000, body, signature)).toBe(false);
   });
 });
 

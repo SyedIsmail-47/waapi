@@ -9,7 +9,8 @@ const routes: FastifyPluginAsync = async (app) => {
     {
       // Per-account send ceiling (not IP). Global IP + account limit still apply.
       config: { rateLimit: false },
-      preHandler: app.requireAuthType("jwt", "pat", "session_key"),
+      preValidation: app.requireAuthType("jwt", "pat", "session_key"),
+      schema: { tags: ["send"], body: sendMessageBodySchema },
     },
     async (request, reply) => {
       const key = request.headers["idempotency-key"];

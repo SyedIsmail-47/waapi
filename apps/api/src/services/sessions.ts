@@ -5,7 +5,7 @@ import {
   webhookEndpoints,
   type Db,
 } from "@waapi/db";
-import { REDIS_KEY } from "@waapi/shared";
+import { decodeKey32, decryptQrCache, REDIS_KEY } from "@waapi/shared";
 import { config } from "../config.js";
 import { mapLastError, toSessionPublic } from "../lib/session-public.js";
 import { defaultJobOptions, redis, sessionCommandsQueue } from "./queues.js";
@@ -206,18 +206,18 @@ export async function status(database: Db, accountId: string, id: string) {
   const cached = await redis.get(REDIS_KEY.qr(id));
   let qr: { value: string; updatedAt: string; expiresAt: string } | null = null;
   if (cached) {
-    const parsed = JSON.parse(cached) as {
-      qr?: string;
-      value?: string;
-      at?: string;
-      updatedAt?: string;
-      expiresAt: string;
-    };
-    qr = {
-      value: parsed.value ?? parsed.qr ?? "",
-      updatedAt: parsed.updatedAt ?? parsed.at ?? new Date().toISOString(),
-      expiresAt: parsed.expiresAt,
-    };
+    const parsed = decryptQrCache(id, cached, (version) => {
+      if (version === config.PAYLOAD_ENCRYPTION_KEY_VERSION) {
+        return decodeKey32(config.PAYLOAD_ENCRYPTION_KEY, "PAYLOAD_ENCRYPTION_KEY");
+      }
+      const ring = config.PAYLOAD_ENCRYPTION_KEY_RING
+        ? (JSON.parse(config.PAYLOAD_ENCRYPTION_KEY_RING) as Record<string, string>)
+        : {};
+      const raw = ring[version];
+      if (!raw) throw new Error("Unknown QR cache key version");
+      return decodeKey32(raw, "PAYLOAD_ENCRYPTION_KEY_RING");
+    });
+    qr = parsed;
   }
   const expired = qr ? new Date(qr.expiresAt) <= new Date() : false;
   const showQr = row.status === "need_scan" && qr && qr.value && !expired;

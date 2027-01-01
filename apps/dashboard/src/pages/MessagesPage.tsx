@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/states";
 import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api-client";
@@ -44,18 +45,18 @@ export function MessagesPage() {
   }, [messages.data, direction]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <header>
-        <h1 className="font-display text-3xl text-ink">Message log</h1>
-        <p className="text-sm text-muted">Metadata only — message bodies are not stored by default.</p>
-      </header>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="Message log"
+        description="Metadata only — message bodies are not stored by default."
+      />
 
-      <div className="flex flex-wrap gap-4 border border-line bg-panel p-4">
+      <div className="card-surface flex flex-wrap gap-4 p-4">
         <div className="grid gap-1">
           <Label htmlFor="filter-session">Session</Label>
           <select
             id="filter-session"
-            className="h-10 border border-line bg-panel px-3 text-sm"
+            className="h-10 rounded-lg border border-line bg-panel px-3 text-sm"
             value={sessionId}
             onChange={(e) => setSessionId(e.target.value)}
           >
@@ -71,7 +72,7 @@ export function MessagesPage() {
           <Label htmlFor="filter-direction">Direction</Label>
           <select
             id="filter-direction"
-            className="h-10 border border-line bg-panel px-3 text-sm"
+            className="h-10 rounded-lg border border-line bg-panel px-3 text-sm"
             value={direction}
             onChange={(e) => setDirection(e.target.value)}
           >
@@ -93,7 +94,7 @@ export function MessagesPage() {
         <EmptyState title="No messages" description="Send or receive traffic to populate this log." />
       ) : null}
       {filtered.length > 0 ? (
-        <div className="overflow-x-auto border border-line bg-panel">
+        <div className="card-surface overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
@@ -113,7 +114,11 @@ export function MessagesPage() {
                   <td className="px-3 py-2 font-mono text-xs">{m.sessionId.slice(0, 8)}…</td>
                   <td className="px-3 py-2">{m.remoteJid ?? "—"}</td>
                   <td className="px-3 py-2">{m.messageType ?? "—"}</td>
-                  <td className="px-3 py-2 text-warn">{m.error ?? ""}</td>
+                  <td className="px-3 py-2 text-warn">
+                    {m.error === "delivery_unknown"
+                      ? "Delivery unknown — not auto-resent"
+                      : (m.error ?? "")}
+                  </td>
                 </tr>
               ))}
             </tbody>

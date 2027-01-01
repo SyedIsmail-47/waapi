@@ -11,6 +11,7 @@ import type { Db } from "../db/client.js";
 import type { Logger } from "../logger.js";
 import { mapDisconnectReason } from "../session/disconnect-reason.js";
 import { usePostgresAuthState, type PostgresAuthState } from "./auth-state.js";
+import { resolveSendJid } from "./resolve-send-jid.js";
 import type { StatusDetail, WAClient, WAClientEvents } from "./types.js";
 
 type AnyListener = (...args: never[]) => void;
@@ -243,11 +244,19 @@ export async function createBaileysClient(args: {
       if (!sock || status !== "connected") {
         throw new Error("SESSION_NOT_CONNECTED");
       }
-      const normalized = jid.includes("@") ? jid : `${jid.replace(/\D/g, "")}@s.whatsapp.net`;
-      const result = await sock.sendMessage(normalized, { text });
+      const resolved = await resolveSendJid({
+        destination: jid,
+        meId: sock.user?.id,
+        meLid: sock.user?.lid,
+        lookupLid: async (pnJid) => {
+          const rows = await sock!.onWhatsApp(pnJid);
+          return rows?.[0]?.lid;
+        },
+      });
+      const result = await sock.sendMessage(resolved.sendJid, { text });
       const messageId = result?.key?.id;
       if (!messageId) throw new Error("SEND_FAILED");
-      return { messageId, remoteJid: normalized };
+      return { messageId, remoteJid: resolved.destination };
     },
     getStatus() {
       return status;

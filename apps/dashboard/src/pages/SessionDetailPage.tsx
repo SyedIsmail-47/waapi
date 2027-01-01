@@ -64,6 +64,7 @@ export function SessionDetailPage() {
     queryKey: ["session", id],
     enabled: Boolean(id),
     queryFn: () => api<Session>(`/api/v1/sessions/${id}`),
+    refetchInterval: 3000,
   });
 
   const keys = useQuery({
@@ -90,6 +91,7 @@ export function SessionDetailPage() {
     enabled: Boolean(id) && Boolean(webhook.data),
     queryFn: () =>
       api<{ items: Delivery[] }>(`/api/v1/sessions/${id}/webhook/deliveries?limit=30`),
+    refetchInterval: 2000,
   });
 
   const createKey = useMutation({
@@ -209,13 +211,13 @@ export function SessionDetailPage() {
   const lastErrorCopy = friendlySessionError(session.data.lastError);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <div>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="card-surface p-5">
         <Link className="text-sm text-accent underline" to="/sessions">
           ← Sessions
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl text-ink">{session.data.name}</h1>
+          <h1 className="font-display text-3xl font-semibold text-ink">{session.data.name}</h1>
           <StatusBadge status={session.data.status} />
         </div>
         <p className="text-sm text-muted">{session.data.phoneNumber ?? "No phone yet"}</p>
@@ -290,8 +292,8 @@ export function SessionDetailPage() {
         onConfirm={runConfirmed}
       />
 
-      <section className="space-y-3">
-        <h2 className="font-display text-xl">Session API keys</h2>
+      <section className="card-surface space-y-3 p-5">
+        <h2 className="font-display text-xl font-semibold">Session API keys</h2>
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e: FormEvent) => {
@@ -311,7 +313,7 @@ export function SessionDetailPage() {
         {keys.data?.length === 0 ? (
           <EmptyState title="No keys" description="Create a session key for send/status APIs." />
         ) : null}
-        <ul className="divide-y divide-line border border-line bg-panel">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {keys.data?.map((key) => (
             <li key={key.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
               <div>
@@ -331,10 +333,10 @@ export function SessionDetailPage() {
         </ul>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="font-display text-xl">Webhook</h2>
+      <section className="card-surface space-y-3 p-5">
+        <h2 className="font-display text-xl font-semibold">Webhook</h2>
         <form
-          className="grid gap-3 border border-line bg-panel p-4"
+          className="grid gap-3 rounded-xl border border-line bg-paper/40 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             saveWebhook.mutate();
@@ -397,7 +399,7 @@ export function SessionDetailPage() {
         {deliveries.data?.items.length === 0 ? (
           <EmptyState title="No deliveries yet" />
         ) : null}
-        <ul className="divide-y divide-line border border-line bg-panel text-sm">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line text-sm">
           {deliveries.data?.items.map((d) => (
             <li key={d.id} className="px-4 py-3">
               <div className="flex flex-wrap justify-between gap-2">
