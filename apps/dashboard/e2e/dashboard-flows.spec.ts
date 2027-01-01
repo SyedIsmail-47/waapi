@@ -70,7 +70,7 @@ async function loginUi(page: Page, email: string, pass = password) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(pass);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 30_000 });
 }
 
 async function signOutUi(page: Page) {
@@ -136,6 +136,8 @@ test.describe("dashboard product flows", () => {
     const accountEmail = `owner-${Date.now()}@example.com`;
     await registerVerify(request, accountEmail, "Owner");
     await loginUi(page, accountEmail);
+    await page.getByRole("link", { name: "Sessions" }).click();
+    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
 
     await page.getByLabel("New session name").fill("flow-session");
     await page.getByRole("button", { name: "Create session" }).click();

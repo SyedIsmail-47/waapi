@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/states";
 import { ShowOnceTokenDialog } from "@/components/keys/ShowOnceTokenDialog";
 import { Button } from "@/components/ui/button";
@@ -49,13 +50,13 @@ export function PatsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="font-display text-3xl text-ink">Personal access tokens</h1>
-        <p className="text-sm text-muted">Account-scoped tokens for the HTTP API. Shown once on create.</p>
-      </header>
+      <PageHeader
+        title="Personal access tokens"
+        description="Account-scoped tokens for the HTTP API. Shown once on create."
+      />
 
       <form
-        className="flex flex-wrap items-end gap-3 border border-line bg-panel p-4"
+        className="card-surface flex flex-wrap items-end gap-3 p-4"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
           create.mutate(name.trim() || "dashboard");
@@ -85,7 +86,7 @@ export function PatsPage() {
       {active.length === 0 && !pats.isLoading ? (
         <EmptyState title="No active tokens" />
       ) : null}
-      <ul className="divide-y divide-line border border-line bg-panel">
+      <ul className="card-surface divide-y divide-line">
         {active.map((pat) => (
           <li key={pat.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
             <div>

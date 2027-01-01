@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
-import { BRAND_NAME } from "@/brand";
+import { AuthLayout } from "@/components/auth/AuthLayout";
 import { TurnstileField } from "@/components/auth/TurnstileField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,18 +34,16 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <header>
-        <p className="font-display text-4xl tracking-tight">{BRAND_NAME}</p>
-        <p className="mt-2 text-muted">Reset your password.</p>
-      </header>
+    <AuthLayout title="Reset your password" description="We will email a reset link if the account exists.">
       {done ? (
         <p className="text-muted">
           If that email exists, we sent a reset link.{" "}
-          <Link className="text-accent underline" to="/login">Back to sign in</Link>
+          <Link className="text-accent underline" to="/login">
+            Back to sign in
+          </Link>
         </p>
       ) : (
-        <form onSubmit={(e) => void onSubmit(e)} className="grid gap-4 border border-line bg-panel p-5">
+        <form onSubmit={(e) => void onSubmit(e)} className="card-surface grid gap-4 p-5">
           <div className="grid gap-1">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -57,12 +55,16 @@ export function ForgotPasswordPage() {
             />
           </div>
           <TurnstileField onToken={setTurnstileToken} />
-          {error ? <p className="text-sm text-warn" role="alert">{error}</p> : null}
+          {error ? (
+            <p className="text-sm text-warn" role="alert">
+              {error}
+            </p>
+          ) : null}
           <Button type="submit" disabled={busy}>
             {busy ? "Sending…" : "Send reset link"}
           </Button>
         </form>
       )}
-    </div>
+    </AuthLayout>
   );
 }

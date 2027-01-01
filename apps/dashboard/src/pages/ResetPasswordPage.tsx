@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BRAND_NAME } from "@/brand";
+import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,14 +34,16 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <p className="font-display text-4xl tracking-tight">{BRAND_NAME}</p>
+    <AuthLayout title="Choose a new password">
       {done ? (
         <p className="text-muted">
-          Password updated. <Link className="text-accent underline" to="/login">Sign in</Link>
+          Password updated.{" "}
+          <Link className="text-accent underline" to="/login">
+            Sign in
+          </Link>
         </p>
       ) : (
-        <form onSubmit={(e) => void onSubmit(e)} className="grid gap-4 border border-line bg-panel p-5">
+        <form onSubmit={(e) => void onSubmit(e)} className="card-surface grid gap-4 p-5">
           <div className="grid gap-1">
             <Label htmlFor="password">New password</Label>
             <Input
@@ -54,12 +56,16 @@ export function ResetPasswordPage() {
               required
             />
           </div>
-          {error ? <p className="text-sm text-warn" role="alert">{error}</p> : null}
+          {error ? (
+            <p className="text-sm text-warn" role="alert">
+              {error}
+            </p>
+          ) : null}
           <Button type="submit" disabled={busy || !token}>
             {busy ? "Saving…" : "Reset password"}
           </Button>
         </form>
       )}
-    </div>
+    </AuthLayout>
   );
 }

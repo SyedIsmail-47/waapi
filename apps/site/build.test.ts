@@ -54,6 +54,11 @@ describe("WP-J public site build", () => {
       }
     }
 
+    const home = readFileSync(resolve(dist, "index.html"), "utf8");
+    expect(home).toMatch(/How it works/);
+    expect(home).toMatch(/\/api\/v1\/send-message/);
+    expect(home).toMatch(/FAQ/);
+
     const pricing = readFileSync(resolve(dist, "pricing", "index.html"), "utf8");
     expect(pricing).toMatch(/Starter|Pro|Enterprise/);
     expect(pricing).not.toMatch(/sk_|pat_|SECRET|PASSWORD/i);

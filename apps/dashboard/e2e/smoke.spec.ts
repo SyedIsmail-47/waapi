@@ -32,9 +32,11 @@ test.describe("dashboard smoke", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({
       timeout: 30_000,
     });
+    await page.getByRole("link", { name: "Sessions" }).click();
+    await expect(page.getByRole("heading", { name: "Sessions" })).toBeVisible();
     await expect(page.getByText("No sessions yet")).toBeVisible();
 
     await page.getByRole("link", { name: "Messages" }).click();

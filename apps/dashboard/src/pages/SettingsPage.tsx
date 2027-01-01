@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { ErrorState, LoadingState } from "@/components/feedback/states";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -96,10 +97,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <header>
-        <h1 className="font-display text-3xl text-ink">Settings</h1>
-        <p className="text-sm text-muted">Account and appearance.</p>
-      </header>
+      <PageHeader title="Settings" description="Account and appearance." />
 
       {me.isLoading ? <LoadingState /> : null}
       {me.error ? (
@@ -110,7 +108,7 @@ export function SettingsPage() {
       ) : null}
 
       {me.data ? (
-        <dl className="grid gap-3 border border-line bg-panel p-5 text-sm sm:grid-cols-[8rem_1fr]">
+        <dl className="card-surface grid gap-3 p-5 text-sm sm:grid-cols-[8rem_1fr]">
           <dt className="text-muted">Account</dt>
           <dd className="font-medium">{me.data.accountName}</dd>
           <dt className="text-muted">Email</dt>
@@ -123,7 +121,7 @@ export function SettingsPage() {
       ) : null}
 
       {me.data && !me.data.emailVerifiedAt ? (
-        <div className="border border-line bg-panel p-4">
+        <div className="card-surface p-4">
           <p className="text-sm text-muted">Email not verified.</p>
           <Button type="button" className="mt-2" disabled={busy} onClick={() => void resendVerify()}>
             Resend verification
@@ -131,7 +129,7 @@ export function SettingsPage() {
         </div>
       ) : null}
 
-      <form onSubmit={(e) => void changePassword(e)} className="grid gap-3 border border-line bg-panel p-5">
+      <form onSubmit={(e) => void changePassword(e)} className="card-surface grid gap-3 p-5">
         <p className="font-medium">Change password</p>
         <div className="grid gap-1">
           <Label htmlFor="current-pw">Current password</Label>
@@ -156,12 +154,12 @@ export function SettingsPage() {
             required
           />
         </div>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy} className="w-fit">
           Update password
         </Button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-3 border border-line bg-panel p-4">
+      <div className="card-surface flex flex-wrap items-center gap-3 p-4">
         <span className="text-sm text-muted">Theme</span>
         <ThemeToggle />
       </div>
@@ -177,7 +175,7 @@ export function SettingsPage() {
 
       <form
         onSubmit={(e) => void deleteAccount(e)}
-        className="grid gap-3 border border-warn/40 bg-panel p-5"
+        className="card-surface grid gap-3 border-warn/40 p-5"
       >
         <p className="font-medium text-warn">Delete account</p>
         <p className="text-sm text-muted">

@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { ErrorState, LoadingState } from "@/components/feedback/states";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api-client";
@@ -34,11 +35,11 @@ export function BillingPage() {
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <header>
-        <h1 className="font-display text-3xl text-ink">Billing</h1>
-        <p className="text-sm text-muted">Plan, trial, and upgrades. We never store card data.</p>
-      </header>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Billing"
+        description="Plan, trial, and upgrades. We never store card data."
+      />
 
       {billing.isLoading ? <LoadingState /> : null}
       {billing.error ? (
@@ -49,7 +50,7 @@ export function BillingPage() {
       ) : null}
 
       {billing.data ? (
-        <dl className="grid gap-3 border border-line bg-panel p-5 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="card-surface grid gap-3 p-5 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted">Plan</dt>
           <dd className="font-medium">{billing.data.planName}</dd>
           <dt className="text-muted">Status</dt>
@@ -73,7 +74,7 @@ export function BillingPage() {
         </dl>
       ) : null}
 
-      <div className="space-y-3 border border-line bg-panel p-5">
+      <div className="card-surface space-y-3 p-5">
         <p className="font-medium">Upgrade</p>
         {billing.data?.contactToUpgrade || checkout.data?.contactSupport ? (
           <p className="text-sm text-muted">

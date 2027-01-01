@@ -62,7 +62,7 @@ export function QrModal({
             <span className="text-sm text-muted">{status.data.phoneNumber}</span>
           ) : null}
         </div>
-        <div className="flex min-h-[260px] items-center justify-center bg-accent-soft p-4">
+        <div className="flex min-h-[260px] items-center justify-center rounded-xl bg-accent-soft p-4">
           {connected ? (
             <p className="font-display text-2xl text-accent">Connected</p>
           ) : qrValue ? (
